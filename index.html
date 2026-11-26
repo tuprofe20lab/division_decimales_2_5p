@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TuProfe20Lab. División de Decimales: Casos</title>
+    
+    <!-- Tailwind CSS, React 18, ReactDOM y Babel -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- KaTeX para renderizado matemático -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100dvh;
+            user-select: none;
+            font-family: 'Nunito', sans-serif;
+        }
+        .font-fun { font-family: 'Nunito', sans-serif; }
+        
+        @keyframes floatUp {
+            0% { transform: translateY(105vh) rotate(0deg); }
+            100% { transform: translateY(-105vh) rotate(360deg); }
+        }
+        @keyframes slideInRight {
+            0% { opacity: 0; transform: translateX(16px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes robotFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes robotThinkTilt {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(6deg) translateY(-3px); }
+        }
+        @keyframes robotJump {
+            0%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-14px); }
+        }
+        @keyframes robotTalkArmL {
+            0%, 100% { transform: rotate(45deg); }
+            50% { transform: rotate(95deg); }
+        }
+        @keyframes robotTalkArmR {
+            0%, 100% { transform: rotate(-45deg); }
+            50% { transform: rotate(-95deg); }
+        }
+        @keyframes svgPop {
+            0% { opacity: 0; transform: scale(0.6); }
+            70% { opacity: 1; transform: scale(1.06); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes drawArc {
+            0% { stroke-dashoffset: 180; opacity: 0; }
+            20% { opacity: 1; }
+            100% { stroke-dashoffset: 0; opacity: 1; }
+        }
+        @keyframes confettiExplosion {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0) rotate(var(--rot)); opacity: 0; }
+        }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none !important; }
+        .scrollbar-hide { -ms-overflow-style: none !important; scrollbar-width: none !important; }
+
+        .animate-floatUp { animation: floatUp linear infinite; }
+        .animate-slideInRight { animation: slideInRight 0.35s ease-out forwards; }
+        .animate-robotFloat { animation: robotFloat 3s ease-in-out infinite; }
+        .animate-robotThinkTilt { animation: robotThinkTilt 2s ease-in-out infinite; }
+        .animate-robotJump { animation: robotJump 1s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+        .animate-robotTalkArmL { animation: robotTalkArmL 0.6s ease-in-out infinite; }
+        .animate-robotTalkArmR { animation: robotTalkArmR 0.6s ease-in-out infinite 0.1s; }
+        .animate-confettiExplosion { animation: confettiExplosion 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        .svg-pop { transform-box: fill-box; transform-origin: center; animation: svgPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .arc-anim { stroke-dasharray: 180; stroke-dashoffset: 180; animation: drawArc 0.65s ease-out forwards; }
+
+        /* Estilos KaTeX */
+        .katex { font-weight: 800 !important; }
+        .katex-display { margin: 0 !important; padding: 0 !important; }
+
+        .math-card .katex { font-size: clamp(0.95rem, 1.4vw, 1.2rem) !important; color: #0f172a !important; }
+        .math-enunciado .katex { font-size: clamp(1rem, 1.65vw, 1.35rem) !important; color: #fde047 !important; }
+        .math-current .katex { font-size: clamp(1.05rem, 1.6vw, 1.5rem) !important; color: #0f172a !important; }
+        .math-final .katex { font-size: clamp(1.1rem, 1.7vw, 1.6rem) !important; color: #065f46 !important; }
+        .math-history .katex { font-size: clamp(0.92rem, 1.3vw, 1.25rem) !important; color: #475569 !important; }
+
+        .math-flow-line {
+            width: 100%;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            overflow-x: auto;
+            padding: 0.25rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, memo } = React;
+
+        // =========================================================================
+        // 1. ICONOS SVG INLINE
+        // =========================================================================
+        const Icon = ({ paths, className = "", size = 24, fill = "none", strokeWidth = "2.5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} dangerouslySetInnerHTML={{__html: paths}} />
+        );
+
+        const VolumeX = (p) => <Icon {...p} paths='<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>' />;
+        const Volume2 = (p) => <Icon {...p} paths='<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>' />;
+        const Rocket = (p) => <Icon {...p} paths='<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>' />;
+        const Sparkles = (p) => <Icon {...p} paths='<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M19 3v4"/><path d="M17 5h4"/>' />;
+        const Home = (p) => <Icon {...p} paths='<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' />;
+        const ChevronLeft = (p) => <Icon {...p} paths='<polyline points="15 18 9 12 15 6"/>' />;
+        const ChevronRight = (p) => <Icon {...p} paths='<polyline points="9 18 15 12 9 6"/>' />;
+        const Shapes = (p) => <Icon {...p} paths='<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>' />;
+
+        // =========================================================================
+        // 2. CONTROLADOR DE AUDIO (WEB AUDIO API)
+        // =========================================================================
+        const AudioController = {
+            ctx: null, muted: false, bgmNode: null,
+            init: function() {
+                if (this.ctx) return;
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) this.ctx = new AudioContext();
+            },
+            startBGM: function() {
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+                if (this.bgmNode) return;
+                const mainGain = this.ctx.createGain();
+                mainGain.gain.value = this.muted ? 0 : 0.06;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 780;
+                filter.connect(mainGain);
+                mainGain.connect(this.ctx.destination);
+                this.bgmNode = { mainGain, filter, interval: null };
+                const chords = [ [55, 60, 64, 71], [52, 57, 64, 71], [53, 57, 60, 64], [50, 55, 59, 64] ];
+                let chordIndex = 0;
+                const playChord = () => {
+                    if (this.ctx.state !== 'running') return;
+                    const chord = chords[chordIndex];
+                    chordIndex = (chordIndex + 1) % chords.length;
+                    chord.forEach((midi, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+                        const now = this.ctx.currentTime;
+                        const delay = i * 0.2;
+                        gain.gain.setValueAtTime(0, now + delay);
+                        gain.gain.linearRampToValueAtTime(0.14, now + delay + 2);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 7.5);
+                        osc.connect(gain);
+                        gain.connect(filter);
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 7.5);
+                    });
+                };
+                playChord();
+                this.bgmNode.interval = setInterval(playChord, 6000);
+            },
+            play: function(type) {
+                if (this.muted || !this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                const now = this.ctx.currentTime;
+                if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(840, now + 0.1);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'pop-reverse') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(640, now);
+                    osc.frequency.exponentialRampToValueAtTime(280, now + 0.12);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'success') {
+                    osc.disconnect();
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.value = freq;
+                        o.connect(g);
+                        g.connect(this.ctx.destination);
+                        const startTime = now + (i * 0.07);
+                        g.gain.setValueAtTime(0, startTime);
+                        g.gain.linearRampToValueAtTime(0.18, startTime + 0.04);
+                        g.gain.linearRampToValueAtTime(0, startTime + 0.35);
+                        o.start(startTime);
+                        o.stop(startTime + 0.35);
+                    });
+                } else if (type === 'swoosh') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(280, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                }
+            },
+            toggleMute: function() {
+                this.muted = !this.muted;
+                if (this.bgmNode && this.ctx) {
+                    this.bgmNode.mainGain.gain.setTargetAtTime(this.muted ? 0 : 0.06, this.ctx.currentTime, 0.1);
+                }
+                return this.muted;
+            }
+        };
+
+        // =========================================================================
+        // 3. COMPONENTE KATEX
+        // =========================================================================
+        const MathDisplay = memo(({ latex, className = "", inline = false, align = "left" }) => {
+            const containerRef = useRef(null);
+            useEffect(() => {
+                if (containerRef.current && window.katex) {
+                    try {
+                        window.katex.render(latex, containerRef.current, {
+                            displayMode: !inline,
+                            throwOnError: false,
+                            strict: false,
+                            trust: true
+                        });
+                    } catch (e) {
+                        containerRef.current.innerText = latex;
+                    }
+                }
+            }, [latex, inline]);
+
+            if (inline) {
+                return <span ref={containerRef} className={`inline-block align-middle ${className}`} />;
+            }
+            return (
+                <div className={`math-flow-line scrollbar-hide ${align === 'center' ? 'justify-center' : 'justify-start'} ${className}`}>
+                    <div ref={containerRef} className={align === 'center' ? 'text-center' : 'text-left'} />
+                </div>
+            );
+        });
+
+        // =========================================================================
+        // 4. PIZARRA INTERACTIVA
+        // =========================================================================
+        const DrawingCanvas = () => {
+            const canvasRef = useRef(null);
+            const [isDrawing, setIsDrawing] = useState(false);
+            const [isDrawMode, setIsDrawMode] = useState(false);
+            const [tool, setTool] = useState('pen');
+            const [isSnapMode, setIsSnapMode] = useState(false);
+            const [penColor, setPenColor] = useState('#ef4444');
+            const [penWidth, setPenWidth] = useState(6);
+            const penPointsRef = useRef([]);
+            const activePointerRef = useRef(null);
+            const savedImageRef = useRef(null);
+            const startPosRef = useRef({ x: 0, y: 0 });
+            const historyRef = useRef([]);
+
+            const playPop = () => { AudioController.init(); AudioController.startBGM(); AudioController.play('pop'); };
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas || !canvas.parentElement) return;
+                const updateSize = (entries) => {
+                    for (let entry of entries) {
+                        const { width, height } = entry.contentRect;
+                        const ctx = canvas.getContext('2d');
+                        let imgData = null;
+                        if (canvas.width > 0 && canvas.height > 0) {
+                            try { imgData = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (e) {}
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        if (imgData) ctx.putImageData(imgData, 0, 0);
+                    }
+                };
+                const observer = new ResizeObserver(updateSize);
+                observer.observe(canvas.parentElement);
+                return () => observer.disconnect();
+            }, []);
+
+            const renderPen = (points, straight = false) => {
+                const ctx = canvasRef.current.getContext('2d');
+                ctx.putImageData(savedImageRef.current, 0, 0);
+                const angle = -15 * Math.PI / 180;
+                const c = Math.cos(angle), s = Math.sin(angle);
+                const local = points.map(p => ({ x: c * p.x + s * p.y, y: (-s * p.x + c * p.y) / 0.5 }));
+                ctx.save();
+                ctx.transform(c, s, -0.5 * s, 0.5 * c, 0, 0);
+                ctx.lineWidth = penWidth;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = penColor;
+                ctx.fillStyle = penColor;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.beginPath();
+                ctx.moveTo(local[0].x, local[0].y);
+                if (local.length === 1) {
+                    ctx.arc(local[0].x, local[0].y, penWidth / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    if (!straight) {
+                        for (let i = 1; i < local.length - 1; i++) {
+                            const midpoint = { x: (local[i].x + local[i + 1].x) / 2, y: (local[i].y + local[i + 1].y) / 2 };
+                            ctx.quadraticCurveTo(local[i].x, local[i].y, midpoint.x, midpoint.y);
+                        }
+                    }
+                    const last = local[local.length - 1];
+                    ctx.lineTo(last.x, last.y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            };
+
+            const startDrawing = (e) => {
+                if (!isDrawMode || activePointerRef.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                const rect = canvas.getBoundingClientRect();
+                
+                historyRef.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = tool === 'highlighter' ? 24 : penWidth;
+                ctx.strokeStyle = tool === 'highlighter' ? `${penColor}4D` : penColor;
+                ctx.globalCompositeOperation = tool === 'highlighter' ? 'multiply' : 'source-over';
+
+                const startX = e.clientX - rect.left;
+                const startY = e.clientY - rect.top;
+                
+                savedImageRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                startPosRef.current = { x: startX, y: startY };
+                
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                penPointsRef.current = [{ x: startX, y: startY }];
+                activePointerRef.current = e.pointerId;
+                canvas.setPointerCapture(e.pointerId);
+                if (tool === 'pen') renderPen(penPointsRef.current);
+                setIsDrawing(true);
+            };
+
+            const draw = (e) => {
+                if (activePointerRef.current !== e.pointerId || !isDrawMode) return;
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                const rect = canvas.getBoundingClientRect();
+                const currentX = e.clientX - rect.left;
+                const currentY = e.clientY - rect.top;
+
+                if (isSnapMode || e.shiftKey) {
+                    ctx.putImageData(savedImageRef.current, 0, 0);
+                    const dx = currentX - startPosRef.current.x;
+                    const dy = currentY - startPosRef.current.y;
+                    const angle = Math.atan2(dy, dx);
+                    const snappedAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    const snapX = startPosRef.current.x + Math.cos(snappedAngle) * dist;
+                    const snapY = startPosRef.current.y + Math.sin(snappedAngle) * dist;
+                    if (tool === 'pen') { renderPen([startPosRef.current, { x: snapX, y: snapY }], true); return; }
+                    ctx.beginPath(); ctx.moveTo(startPosRef.current.x, startPosRef.current.y); ctx.lineTo(snapX, snapY); ctx.stroke();
+                } else {
+                    if (tool === 'pen') {
+                        const events = e.nativeEvent?.getCoalescedEvents?.() || [];
+                        const samples = events.length ? events : [e];
+                        samples.forEach(sample => penPointsRef.current.push({ x: sample.clientX - rect.left, y: sample.clientY - rect.top }));
+                        renderPen(penPointsRef.current); return;
+                    }
+                    if (tool === 'highlighter') ctx.putImageData(savedImageRef.current, 0, 0);
+                    ctx.lineTo(currentX, currentY); ctx.stroke();
+                }
+            };
+
+            const stopDrawing = () => {
+                const canvas = canvasRef.current;
+                const pointer = activePointerRef.current;
+                activePointerRef.current = null;
+                if (pointer !== null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+                if (isDrawing) { canvas.getContext('2d').closePath(); setIsDrawing(false); }
+            };
+
+            const selectTool = (nextTool) => {
+                stopDrawing(); playPop();
+                const enabled = nextTool !== 'selector' && !(isDrawMode && tool === nextTool);
+                setIsDrawMode(enabled);
+                if (nextTool !== 'selector') setTool(nextTool);
+            };
+
+            useEffect(() => {
+                const onKey = (event) => {
+                    if (event.key === 'Escape') { setIsDrawing(false); setIsDrawMode(false); }
+                    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+                        if (historyRef.current.length > 0) {
+                            playPop();
+                            const lastState = historyRef.current.pop();
+                            const canvas = canvasRef.current;
+                            canvas.getContext('2d').putImageData(lastState, 0, 0);
+                            savedImageRef.current = lastState;
+                        }
+                    }
+                };
+                window.addEventListener('keydown', onKey);
+                return () => window.removeEventListener('keydown', onKey);
+            }, []);
+
+            const clearCanvas = () => {
+                playPop();
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                historyRef.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                savedImageRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            };
+
+            const colors = [
+                { name: 'Rojo', hex: '#ef4444', tw: 'bg-[#ef4444]' },
+                { name: 'Negro', hex: '#0f172a', tw: 'bg-[#0f172a]' },
+                { name: 'Azul', hex: '#3b82f6', tw: 'bg-[#3b82f6]' },
+                { name: 'Verde', hex: '#22c55e', tw: 'bg-[#22c55e]' },
+                { name: 'Amarillo', hex: '#facc15', tw: 'bg-[#facc15]' }
+            ];
+
+            return (
+                <>
+                    <div style={{zIndex: 120, pointerEvents: 'auto'}} className="absolute top-2 right-2 flex flex-wrap max-w-[calc(100%-1rem)] justify-end gap-1.5 sm:gap-2 pointer-events-auto bg-white/85 p-1.5 rounded-xl backdrop-blur-sm shadow-md border border-slate-200">
+                        <button onClick={() => selectTool('selector')} aria-pressed={!isDrawMode} title="Seleccionar (Esc)" className={`px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-black rounded-lg border-2 shadow-sm transition-all ${!isDrawMode ? 'bg-cyan-500 text-white border-cyan-600' : 'bg-white text-slate-600 border-slate-300'}`}>🖱️ Selector</button>
+                        <button onClick={() => selectTool('pen')} className={`px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-black rounded-lg border-2 shadow-sm transition-all ${isDrawMode && tool === 'pen' ? 'bg-indigo-500 text-white border-indigo-600 scale-105' : 'bg-white text-slate-600 border-slate-300'}`}>🖊️ Lápiz</button>
+                        <button onClick={() => selectTool('highlighter')} className={`px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-black rounded-lg border-2 shadow-sm transition-all ${isDrawMode && tool === 'highlighter' ? 'bg-yellow-400 text-slate-900 border-yellow-500 scale-105' : 'bg-white text-slate-600 border-slate-300'}`}>🖍️ Resaltador</button>
+                        {isDrawMode && tool === 'pen' && (
+                            <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border-2 border-indigo-200 text-xs font-black text-slate-700">
+                                Grosor <input type="range" min="3" max="16" step="1" value={penWidth} onChange={e => setPenWidth(Number(e.target.value))} className="w-16 accent-indigo-600" />
+                            </label>
+                        )}
+                        {isDrawMode && (
+                            <>
+                                <button onClick={() => { playPop(); setIsSnapMode(!isSnapMode); }} className={`px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-black rounded-lg border-2 shadow-sm transition-all ${isSnapMode ? 'bg-blue-500 text-white border-blue-600 scale-105' : 'bg-white text-slate-600 border-slate-300'}`}>📐 Recto</button>
+                                <button onClick={clearCanvas} className="px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-black bg-white text-rose-600 border-2 border-rose-300 rounded-lg shadow-sm hover:bg-rose-50 active:scale-95 transition-all">🗑️ Limpiar</button>
+                                <div className="px-2 py-1 text-[11px] font-bold text-slate-400 hidden sm:flex items-center bg-white rounded-lg border border-slate-200">CTRL+Z: Deshacer</div>
+                            </>
+                        )}
+                    </div>
+                    {isDrawMode && (
+                        <div className="absolute top-1/2 right-3 -translate-y-1/2 z-[110] flex flex-col gap-2.5 p-2 bg-white/90 backdrop-blur-md rounded-xl border-[3px] border-slate-200 shadow-xl pointer-events-auto">
+                            {colors.map(c => (
+                                <button key={c.hex} onClick={() => { playPop(); setPenColor(c.hex); }} title={c.name} className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full border-[3px] shadow-sm transition-all hover:scale-110 active:scale-95 ${c.tw} ${penColor === c.hex ? 'border-white outline outline-[3px] outline-slate-800 scale-110' : 'border-black/20'}`} />
+                            ))}
+                        </div>
+                    )}
+                    <canvas
+                        ref={canvasRef}
+                        style={{ zIndex: 100, pointerEvents: isDrawMode ? 'auto' : 'none', touchAction: isDrawMode ? 'none' : 'auto' }}
+                        className={`absolute inset-0 z-[100] touch-none ${isDrawMode ? 'cursor-crosshair pointer-events-auto' : 'pointer-events-none'}`}
+                        onPointerDown={startDrawing}
+                        onPointerMove={draw}
+                        onPointerUp={e => { if (activePointerRef.current === e.pointerId) { draw(e); stopDrawing(); } }}
+                        onPointerLeave={e => { if (!e.currentTarget.hasPointerCapture(e.pointerId)) stopDrawing(); }}
+                        onLostPointerCapture={stopDrawing}
+                        onPointerCancel={stopDrawing}
+                    />
+                </>
+            );
+        };
+
+        // =========================================================================
+        // 5. VISUALIZADOR DINÁMICO DE SALTOS DE COMA Y POTENCIAS DE 10 (SVG)
+        // =========================================================================
+        const DecimalDivisionGraphic = memo(({ exercise, step }) => {
+            const { visual } = exercise;
+
+            // --- GRÁFICO PARA CASO 1: DECIMAL ÷ ENTERO ---
+            if (exercise.block === 1) {
+                const { origStr, shifts, intDiv, divisor, intQuot, finalStr } = visual;
+                // Separar dígitos para renderizar casillas visuales
+                const [intPart, decPart] = origStr.split(',');
+                const origDigits = (intPart + decPart).split('');
+                const commaIdx = intPart.length; // posición después de intPart
+
+                const cellW = 48;
+                const totalW = origDigits.length * cellW;
+                const startX = (520 - totalW) / 2;
+
+                // Para el paso 3 (regreso de la coma hacia la izquierda)
+                const [fInt, fDec] = finalStr.split(',');
+                const finalDigits = (fInt + fDec).split('');
+                const finalCommaIdx = fInt.length;
+                const fTotalW = finalDigits.length * cellW;
+                const fStartX = (520 - fTotalW) / 2;
+
+                return (
+                    <svg viewBox="0 0 520 350" className="w-full h-full max-h-[380px]" role="img" aria-label="Esquema visual de salto de coma decimal">
+                        {/* Definición de puntas de flecha */}
+                        <defs>
+                            <marker id="arrowOrange" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#f97316" />
+                            </marker>
+                            <marker id="arrowEmerald" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#10b981" />
+                            </marker>
+                        </defs>
+
+                        {/* PASO 0: IDENTIFICAR DECIMALES */}
+                        {step === 0 && (
+                            <g className="svg-pop">
+                                <text x="260" y="34" textAnchor="middle" fontSize="16" fontWeight="900" fill="#1e293b">
+                                    Observamos las cifras después de la coma
+                                </text>
+                                <rect x="40" y="55" width="440" height="170" rx="22" fill="#f8fafc" stroke="#334155" strokeWidth="3.5" />
+                                
+                                {origDigits.map((d, i) => {
+                                    const x = startX + i * cellW;
+                                    const isDec = i >= commaIdx;
+                                    return (
+                                        <g key={i}>
+                                            <rect x={x + 3} y="102" width={cellW - 6} height="58" rx="10" fill={isDec ? "#fef08a" : "#e2e8f0"} stroke={isDec ? "#eab308" : "#94a3b8"} strokeWidth="3" />
+                                            <text x={x + cellW / 2} y="142" textAnchor="middle" fontSize="30" fontWeight="900" fill="#0f172a">{d}</text>
+                                            {isDec && <text x={x + cellW / 2} y="182" textAnchor="middle" fontSize="12" fontWeight="900" fill="#b45309">{i - commaIdx + 1}°</text>}
+                                        </g>
+                                    );
+                                })}
+                                {/* Coma decimal original */}
+                                <circle cx={startX + commaIdx * cellW} cy="158" r="10" fill="#ef4444" stroke="#ffffff" strokeWidth="2.5" />
+                                <text x={startX + commaIdx * cellW} y="164" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+
+                                {/* Llave inferior */}
+                                <rect x="90" y="255" width="340" height="44" rx="14" fill="#fef3c7" stroke="#f59e0b" strokeWidth="3" />
+                                <text x="260" y="283" textAnchor="middle" fontSize="16" fontWeight="900" fill="#92400e">
+                                    Tiene {shifts} {shifts === 1 ? 'cifra decimal' : 'cifras decimales'} → ¡{shifts} saltos!
+                                </text>
+                            </g>
+                        )}
+
+                        {/* PASO 1: SALTO A LA DERECHA */}
+                        {step === 1 && (
+                            <g className="svg-pop">
+                                <text x="260" y="32" textAnchor="middle" fontSize="16" fontWeight="900" fill="#c2410c">
+                                    Corremos la coma {shifts} {shifts === 1 ? 'lugar' : 'lugares'} a la DERECHA (→)
+                                </text>
+                                <rect x="40" y="50" width="440" height="178" rx="22" fill="#fff7ed" stroke="#f97316" strokeWidth="3.5" />
+
+                                {origDigits.map((d, i) => {
+                                    const x = startX + i * cellW;
+                                    const isDec = i >= commaIdx;
+                                    return (
+                                        <g key={i}>
+                                            <rect x={x + 3} y="114" width={cellW - 6} height="58" rx="10" fill={isDec ? "#ffedd5" : "#f1f5f9"} stroke={isDec ? "#fb923c" : "#cbd5e1"} strokeWidth="2.5" />
+                                            <text x={x + cellW / 2} y="154" textAnchor="middle" fontSize="30" fontWeight="900" fill="#0f172a">{d}</text>
+                                        </g>
+                                    );
+                                })}
+
+                                {/* Arcos animados hacia la derecha */}
+                                {Array.from({ length: shifts }).map((_, k) => {
+                                    const x1 = startX + (commaIdx + k) * cellW;
+                                    const x2 = x1 + cellW;
+                                    return (
+                                        <path
+                                            key={k}
+                                            d={`M ${x1} 106 Q ${(x1 + x2) / 2} 62 ${x2 - 3} 104`}
+                                            fill="none"
+                                            stroke="#f97316"
+                                            strokeWidth="4"
+                                            strokeLinecap="round"
+                                            markerEnd="url(#arrowOrange)"
+                                            className="arc-anim"
+                                            style={{ animationDelay: `${k * 0.22}s` }}
+                                        />
+                                    );
+                                })}
+
+                                {/* Coma fantasma y nueva coma */}
+                                <circle cx={startX + commaIdx * cellW} cy="170" r="8" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" strokeDasharray="3 2" />
+                                <circle cx={startX + (commaIdx + shifts) * cellW} cy="170" r="11" fill="#f97316" stroke="#ffffff" strokeWidth="2.5" className="svg-pop" />
+                                <text x={startX + (commaIdx + shifts) * cellW} y="176" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+
+                                <rect x="75" y="255" width="370" height="48" rx="14" fill="#ffedd5" stroke="#ea580c" strokeWidth="3" />
+                                <text x="260" y="285" textAnchor="middle" fontSize="18" fontWeight="900" fill="#9a3412">
+                                    {origStr} se transforma en entero: {intDiv}
+                                </text>
+                            </g>
+                        )}
+
+                        {/* PASO 2: DIVISIÓN EXACTA DE ENTEROS */}
+                        {step === 2 && (
+                            <g className="svg-pop">
+                                <text x="260" y="34" textAnchor="middle" fontSize="16" fontWeight="900" fill="#1d4ed8">
+                                    Dividimos los números enteros (¡División exacta!)
+                                </text>
+                                <rect x="45" y="55" width="430" height="175" rx="22" fill="#eff6ff" stroke="#3b82f6" strokeWidth="3.5" />
+
+                                {/* Cajas de la división */}
+                                <rect x="75" y="102" width="115" height="72" rx="16" fill="#3b82f6" />
+                                <text x="132" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{intDiv}</text>
+
+                                <text x="214" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">÷</text>
+
+                                <rect x="238" y="102" width="90" height="72" rx="16" fill="#6366f1" />
+                                <text x="283" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{divisor}</text>
+
+                                <text x="348" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">=</text>
+
+                                <rect x="368" y="102" width="84" height="72" rx="16" fill="#facc15" stroke="#ca8a04" strokeWidth="3" />
+                                <text x="410" y="149" textAnchor="middle" fontSize="32" fontWeight="900" fill="#0f172a">{intQuot}</text>
+
+                                <rect x="70" y="255" width="380" height="48" rx="14" fill="#dbeafe" stroke="#2563eb" strokeWidth="3" />
+                                <text x="260" y="285" textAnchor="middle" fontSize="16" fontWeight="900" fill="#1e3a8a">
+                                    Comprobación: {divisor} × {intQuot} = {intDiv} ✓
+                                </text>
+                            </g>
+                        )}
+
+                        {/* PASO 3: DEVOLVER LA COMA A LA IZQUIERDA */}
+                        {step === 3 && (
+                            <g className="svg-pop">
+                                <text x="260" y="30" textAnchor="middle" fontSize="16" fontWeight="900" fill="#047857">
+                                    Devolvemos la coma {shifts} {shifts === 1 ? 'lugar' : 'lugares'} a la IZQUIERDA (←)
+                                </text>
+                                <rect x="40" y="48" width="440" height="182" rx="22" fill="#ecfdf5" stroke="#10b981" strokeWidth="4" />
+
+                                {finalDigits.map((d, i) => {
+                                    const x = fStartX + i * cellW;
+                                    const isAddedZero = i < finalDigits.length - String(intQuot).length;
+                                    return (
+                                        <g key={i}>
+                                            <rect x={x + 3} y="116" width={cellW - 6} height="58" rx="10" fill={isAddedZero ? "#fef08a" : "#d1fae5"} stroke={isAddedZero ? "#eab308" : "#10b981"} strokeWidth="3" />
+                                            <text x={x + cellW / 2} y="156" textAnchor="middle" fontSize="30" fontWeight="900" fill={isAddedZero ? "#b45309" : "#065f46"}>{d}</text>
+                                            {isAddedZero && <text x={x + cellW / 2} y="192" textAnchor="middle" fontSize="11" fontWeight="900" fill="#b45309">cero</text>}
+                                        </g>
+                                    );
+                                })}
+
+                                {/* Arcos animados hacia la izquierda desde el final */}
+                                {Array.from({ length: shifts }).map((_, k) => {
+                                    const x1 = fStartX + (finalDigits.length - k) * cellW;
+                                    const x2 = x1 - cellW;
+                                    return (
+                                        <path
+                                            key={k}
+                                            d={`M ${x1} 108 Q ${(x1 + x2) / 2} 62 ${x2 + 3} 106`}
+                                            fill="none"
+                                            stroke="#10b981"
+                                            strokeWidth="4"
+                                            strokeLinecap="round"
+                                            markerEnd="url(#arrowEmerald)"
+                                            className="arc-anim"
+                                            style={{ animationDelay: `${k * 0.22}s` }}
+                                        />
+                                    );
+                                })}
+
+                                {/* Coma final */}
+                                <circle cx={fStartX + finalCommaIdx * cellW} cy="172" r="11" fill="#10b981" stroke="#ffffff" strokeWidth="2.5" className="svg-pop" />
+                                <text x={fStartX + finalCommaIdx * cellW} y="178" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+
+                                <rect x="65" y="255" width="390" height="50" rx="16" fill="#10b981" />
+                                <text x="260" y="287" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">
+                                    ¡Respuesta Final: {finalStr}! 🎉
+                                </text>
+                            </g>
+                        )}
+                    </svg>
+                );
+            }
+
+            // --- GRÁFICO PARA CASO 2: DECIMAL ÷ DECIMAL ---
+            const { numStr, denStr, factor, shifts, intNum, intDen, quotient, addedZeroNote } = visual;
+            return (
+                <svg viewBox="0 0 520 350" className="w-full h-full max-h-[380px]" role="img" aria-label="Esquema visual de división entre dos decimales">
+                    <defs>
+                        <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                            <path d="M0,0 L8,4 L0,8 Z" fill="#0284c7" />
+                        </marker>
+                    </defs>
+
+                    {/* PASO 0: FORMA DE FRACCIÓN */}
+                    {step === 0 && (
+                        <g className="svg-pop">
+                            <text x="260" y="32" textAnchor="middle" fontSize="16" fontWeight="900" fill="#1e293b">
+                                Escribimos la división como fracción
+                            </text>
+                            <rect x="65" y="52" width="390" height="185" rx="22" fill="#f8fafc" stroke="#334155" strokeWidth="3.5" />
+                            
+                            <rect x="160" y="72" width="200" height="56" rx="14" fill="#e0f2fe" stroke="#0284c7" strokeWidth="3" />
+                            <text x="260" y="110" textAnchor="middle" fontSize="30" fontWeight="900" fill="#0369a1">{numStr}</text>
+
+                            <line x1="130" y1="145" x2="390" y2="145" stroke="#0f172a" strokeWidth="5" strokeLinecap="round" />
+
+                            <rect x="160" y="162" width="200" height="56" rx="14" fill="#fce7f3" stroke="#db2777" strokeWidth="3" />
+                            <text x="260" y="200" textAnchor="middle" fontSize="30" fontWeight="900" fill="#9d174d">{denStr}</text>
+
+                            <rect x="55" y="258" width="410" height="46" rx="14" fill="#fef3c7" stroke="#f59e0b" strokeWidth="3" />
+                            <text x="260" y="287" textAnchor="middle" fontSize="15" fontWeight="900" fill="#92400e">
+                                Máximo {shifts} {shifts === 1 ? 'decimal' : 'decimales'} → Multiplicamos por ×{factor}
+                            </text>
+                        </g>
+                    )}
+
+                    {/* PASO 1: MULTIPLICAR ARRIBA Y ABAJO POR POTENCIA DE 10 */}
+                    {step === 1 && (
+                        <g className="svg-pop">
+                            <text x="260" y="30" textAnchor="middle" fontSize="15.5" fontWeight="900" fill="#0369a1">
+                                Multiplicamos numerador y denominador por ×{factor}
+                            </text>
+                            <rect x="35" y="48" width="450" height="190" rx="22" fill="#f0f9ff" stroke="#0284c7" strokeWidth="3.5" />
+
+                            {/* Numerador */}
+                            <rect x="55" y="72" width="130" height="52" rx="12" fill="#ffffff" stroke="#0284c7" strokeWidth="2.5" />
+                            <text x="120" y="107" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0f172a">{numStr}</text>
+
+                            <path d="M 195 98 L 285 98" stroke="#0284c7" strokeWidth="4" markerEnd="url(#arrowCyan)" />
+                            <rect x="206" y="64" width="68" height="26" rx="8" fill="#facc15" />
+                            <text x="240" y="82" textAnchor="middle" fontSize="14" fontWeight="900" fill="#0f172a">× {factor}</text>
+
+                            <rect x="302" y="72" width="155" height="52" rx="12" fill="#0284c7" />
+                            <text x="380" y="107" textAnchor="middle" fontSize="28" fontWeight="900" fill="#ffffff">{intNum}</text>
+
+                            {/* Línea fraccionaria */}
+                            <line x1="55" y1="143" x2="185" y2="143" stroke="#0f172a" strokeWidth="4" strokeLinecap="round" />
+                            <text x="240" y="151" textAnchor="middle" fontSize="26" fontWeight="900" fill="#0f172a">=</text>
+                            <line x1="302" y1="143" x2="457" y2="143" stroke="#0f172a" strokeWidth="4" strokeLinecap="round" />
+
+                            {/* Denominador */}
+                            <rect x="55" y="160" width="130" height="52" rx="12" fill="#ffffff" stroke="#db2777" strokeWidth="2.5" />
+                            <text x="120" y="195" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0f172a">{denStr}</text>
+
+                            <path d="M 195 186 L 285 186" stroke="#0284c7" strokeWidth="4" markerEnd="url(#arrowCyan)" />
+                            <rect x="206" y="194" width="68" height="26" rx="8" fill="#facc15" />
+                            <text x="240" y="212" textAnchor="middle" fontSize="14" fontWeight="900" fill="#0f172a">× {factor}</text>
+
+                            <rect x="302" y="160" width="155" height="52" rx="12" fill="#db2777" />
+                            <text x="380" y="195" textAnchor="middle" fontSize="28" fontWeight="900" fill="#ffffff">{intDen}</text>
+
+                            <rect x="45" y="258" width="430" height="46" rx="14" fill="#e0f2fe" stroke="#0284c7" strokeWidth="3" />
+                            <text x="260" y="286" textAnchor="middle" fontSize="14.5" fontWeight="900" fill="#0c4a6e">
+                                {addedZeroNote || `La coma corre ${shifts} ${shifts === 1 ? 'lugar' : 'lugares'} a la derecha en ambos`}
+                            </text>
+                        </g>
+                    )}
+
+                    {/* PASO 2: DIVISIÓN DE NATURALES */}
+                    {step === 2 && (
+                        <g className="svg-pop">
+                            <text x="260" y="34" textAnchor="middle" fontSize="16" fontWeight="900" fill="#047857">
+                                ¡Ahora dividimos números naturales!
+                            </text>
+                            <rect x="40" y="55" width="440" height="175" rx="22" fill="#ecfdf5" stroke="#10b981" strokeWidth="4" />
+
+                            <rect x="65" y="102" width="115" height="72" rx="16" fill="#0284c7" />
+                            <text x="122" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{intNum}</text>
+
+                            <text x="205" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">÷</text>
+
+                            <rect x="230" y="102" width="95" height="72" rx="16" fill="#db2777" />
+                            <text x="277" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{intDen}</text>
+
+                            <text x="345" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">=</text>
+
+                            <rect x="368" y="102" width="88" height="72" rx="16" fill="#10b981" stroke="#047857" strokeWidth="3" />
+                            <text x="412" y="149" textAnchor="middle" fontSize="32" fontWeight="900" fill="#ffffff">{quotient}</text>
+
+                            <rect x="65" y="255" width="390" height="50" rx="16" fill="#10b981" />
+                            <text x="260" y="287" textAnchor="middle" fontSize="20" fontWeight="900" fill="#ffffff">
+                                ¡Respuesta Exacta: {quotient}! 🎉
+                            </text>
+                        </g>
+                    )}
+                </svg>
+            );
+        });
+
+        // =========================================================================
+        // 6. BASE DE DATOS DE LOS 10 EJERCICIOS (5 CASO 1 + 5 CASO 2)
+        // =========================================================================
+        const EXERCISES = [
+            // --- CASO 1: DECIMAL ENTRE ENTERO (1 al 5) ---
+            {
+                id: 1, block: 1, title: "Reto 1", subtitle: "2 lugares (con cero)",
+                cardGradient: "from-blue-500/40 to-cyan-600/40", badgeColor: "bg-blue-500",
+                previewLatex: String.raw`0,49 \div 7`,
+                visual: { origStr: "0,49", shifts: 2, intDiv: 49, divisor: 7, intQuot: 7, finalStr: "0,07" },
+                enunciado: () => (
+                    <span>Calcula <MathDisplay inline latex="0,49 \div 7" /> aplicando el método del salto de la coma decimal.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Contamos decimales",
+                        latex: String.raw`0,\mathbf{49} \div 7 \quad (\text{2 cifras decimales})`,
+                        robotSpeech: "Mira el dividendo 0,49: tiene 2 cifras después de la coma. Vamos a mover esa coma para trabajar con enteros."
+                    },
+                    {
+                        badge: "Paso 2 · Coma a la derecha (→)",
+                        latex: String.raw`0,49 \xrightarrow{\text{2 lugares } \rightarrow} 49`,
+                        robotSpeech: "Corremos la coma 2 lugares a la derecha y obtenemos el número entero 49."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos enteros",
+                        latex: String.raw`49 \div 7 = 7`,
+                        robotSpeech: "¡Súper fácil! 49 es múltiplo de 7, así que 49 ÷ 7 = 7 de manera exacta."
+                    },
+                    {
+                        badge: "Paso 4 · Devolvemos la coma (←)",
+                        latex: String.raw`7 \xrightarrow{\text{2 lugares } \leftarrow} 0,07 \implies 0,49 \div 7 = 0,07`,
+                        robotSpeech: "Como corrimos 2 lugares a la derecha, ahora devolvemos la coma 2 lugares a la izquierda agregando ceros: ¡0,07!"
+                    }
+                ]
+            },
+            {
+                id: 2, block: 1, title: "Reto 2", subtitle: "2 lugares exactos",
+                cardGradient: "from-amber-500/40 to-orange-600/40", badgeColor: "bg-amber-500",
+                previewLatex: String.raw`1,44 \div 12`,
+                visual: { origStr: "1,44", shifts: 2, intDiv: 144, divisor: 12, intQuot: 12, finalStr: "0,12" },
+                enunciado: () => (
+                    <span>Calcula <MathDisplay inline latex="1,44 \div 12" /> transformando el decimal a entero.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Contamos decimales",
+                        latex: String.raw`1,\mathbf{44} \div 12 \quad (\text{2 cifras decimales})`,
+                        robotSpeech: "El número 1,44 tiene 2 cifras decimales. ¡Eso nos indica cuántos saltos dará la coma!"
+                    },
+                    {
+                        badge: "Paso 2 · Coma a la derecha (→)",
+                        latex: String.raw`1,44 \xrightarrow{\text{2 lugares } \rightarrow} 144`,
+                        robotSpeech: "Saltamos 2 lugares a la derecha y convertimos 1,44 en el entero 144."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos enteros",
+                        latex: String.raw`144 \div 12 = 12`,
+                        robotSpeech: "Recordamos la tabla del 12: 12 × 12 = 144, por lo tanto 144 ÷ 12 = 12."
+                    },
+                    {
+                        badge: "Paso 4 · Devolvemos la coma (←)",
+                        latex: String.raw`12 \xrightarrow{\text{2 lugares } \leftarrow} 0,12 \implies 1,44 \div 12 = 0,12`,
+                        robotSpeech: "Devolvemos la coma 2 lugares a la izquierda desde el final de 12 y colocamos el cero adelante: ¡0,12!"
+                    }
+                ]
+            },
+            {
+                id: 3, block: 1, title: "Reto 3", subtitle: "Múltiplo de 6",
+                cardGradient: "from-emerald-500/40 to-teal-600/40", badgeColor: "bg-emerald-500",
+                previewLatex: String.raw`2,16 \div 6`,
+                visual: { origStr: "2,16", shifts: 2, intDiv: 216, divisor: 6, intQuot: 36, finalStr: "0,36" },
+                enunciado: () => (
+                    <span>Resuelve <MathDisplay inline latex="2,16 \div 6" /> corriendo la coma decimal.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Contamos decimales",
+                        latex: String.raw`2,\mathbf{16} \div 6 \quad (\text{2 cifras decimales})`,
+                        robotSpeech: "Identificamos 2 cifras decimales en 2,16. Preparados para dar 2 saltos a la derecha."
+                    },
+                    {
+                        badge: "Paso 2 · Coma a la derecha (→)",
+                        latex: String.raw`2,16 \xrightarrow{\text{2 lugares } \rightarrow} 216`,
+                        robotSpeech: "Al correr la coma 2 lugares a la derecha, 2,16 se vuelve 216."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos enteros",
+                        latex: String.raw`216 \div 6 = 36`,
+                        robotSpeech: "Dividimos normalmente: 216 ÷ 6 = 36 (porque 6 × 36 = 216)."
+                    },
+                    {
+                        badge: "Paso 4 · Devolvemos la coma (←)",
+                        latex: String.raw`36 \xrightarrow{\text{2 lugares } \leftarrow} 0,36 \implies 2,16 \div 6 = 0,36`,
+                        robotSpeech: "Regresamos la coma 2 lugares a la izquierda en 36 y obtenemos ¡0,36!"
+                    }
+                ]
+            },
+            {
+                id: 4, block: 1, title: "Reto 4", subtitle: "3 lugares (milésimos)",
+                cardGradient: "from-rose-500/40 to-pink-600/40", badgeColor: "bg-rose-500",
+                previewLatex: String.raw`0,625 \div 25`,
+                visual: { origStr: "0,625", shifts: 3, intDiv: 625, divisor: 25, intQuot: 25, finalStr: "0,025" },
+                enunciado: () => (
+                    <span>Calcula <MathDisplay inline latex="0,625 \div 25" /> paso a paso.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Contamos decimales",
+                        latex: String.raw`0,\mathbf{625} \div 25 \quad (\text{3 cifras decimales})`,
+                        robotSpeech: "¡Atención! Ahora tenemos 3 cifras después de la coma (625 milésimos)."
+                    },
+                    {
+                        badge: "Paso 2 · Coma a la derecha (→)",
+                        latex: String.raw`0,625 \xrightarrow{\text{3 lugares } \rightarrow} 625`,
+                        robotSpeech: "Corremos la coma 3 lugares a la derecha y obtenemos el entero 625."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos enteros",
+                        latex: String.raw`625 \div 25 = 25`,
+                        robotSpeech: "Como 25 × 25 = 625, nuestra división entera nos da exactamente 25."
+                    },
+                    {
+                        badge: "Paso 4 · Devolvemos la coma (←)",
+                        latex: String.raw`25 \xrightarrow{\text{3 lugares } \leftarrow} 0,025 \implies 0,625 \div 25 = 0,025`,
+                        robotSpeech: "Devolvemos 3 lugares a la izquierda desde 25: como solo hay 2 dígitos, completamos con ceros para formar ¡0,025!"
+                    }
+                ]
+            },
+            {
+                id: 5, block: 1, title: "Reto 5", subtitle: "3 lugares con 1,024",
+                cardGradient: "from-violet-500/40 to-purple-600/40", badgeColor: "bg-violet-500",
+                previewLatex: String.raw`1,024 \div 32`,
+                visual: { origStr: "1,024", shifts: 3, intDiv: 1024, divisor: 32, intQuot: 32, finalStr: "0,032" },
+                enunciado: () => (
+                    <span>Halla el resultado exacto de <MathDisplay inline latex="1,024 \div 32" />.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Contamos decimales",
+                        latex: String.raw`1,\mathbf{024} \div 32 \quad (\text{3 cifras decimales})`,
+                        robotSpeech: "Observamos que 1,024 tiene 3 cifras decimales (0, 2 y 4)."
+                    },
+                    {
+                        badge: "Paso 2 · Coma a la derecha (→)",
+                        latex: String.raw`1,024 \xrightarrow{\text{3 lugares } \rightarrow} 1024`,
+                        robotSpeech: "Corremos la coma 3 lugares a la derecha y nos queda 1024."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos enteros",
+                        latex: String.raw`1024 \div 32 = 32`,
+                        robotSpeech: "¡Dato genial! 32 × 32 = 1024, así que la división exacta da 32."
+                    },
+                    {
+                        badge: "Paso 4 · Devolvemos la coma (←)",
+                        latex: String.raw`32 \xrightarrow{\text{3 lugares } \leftarrow} 0,032 \implies 1,024 \div 32 = 0,032`,
+                        robotSpeech: "Devolvemos los 3 saltos hacia la izquierda en 32, completamos con ceros y obtenemos ¡0,032!"
+                    }
+                ]
+            },
+
+            // --- CASO 2: DECIMAL ENTRE DECIMAL (6 al 10) ---
+            {
+                id: 6, block: 2, title: "Reto 6", subtitle: "Multiplicar ×10",
+                cardGradient: "from-cyan-500/40 to-sky-600/40", badgeColor: "bg-cyan-600",
+                previewLatex: String.raw`4,8 \div 0,6`,
+                visual: { numStr: "4,8", denStr: "0,6", factor: 10, shifts: 1, intNum: 48, intDen: 6, quotient: 8 },
+                enunciado: () => (
+                    <span>Calcula <MathDisplay inline latex="4,8 \div 0,6" /> convirtiendo ambos términos en números naturales.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Expresamos como fracción",
+                        latex: String.raw`\frac{4,8}{0,6} \quad (\text{ambos tienen 1 decimal})`,
+                        robotSpeech: "Escribimos la división como fracción. Como ambos tienen 1 cifra decimal, bastará multiplicar por 10."
+                    },
+                    {
+                        badge: "Paso 2 · Multiplicamos ×10 arriba y abajo",
+                        latex: String.raw`\frac{4,8 \times 10}{0,6 \times 10} = \frac{48}{6}`,
+                        robotSpeech: "Al multiplicar numerador y denominador por 10, la coma corre 1 lugar a la derecha en ambos: 48 sobre 6."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos naturales",
+                        latex: String.raw`\frac{48}{6} = 48 \div 6 = 8`,
+                        robotSpeech: "¡Listo! 48 ÷ 6 = 8. Como ambos ya eran naturales, ¡no hace falta devolver ninguna coma!"
+                    }
+                ]
+            },
+            {
+                id: 7, block: 2, title: "Reto 7", subtitle: "Multiplicar ×100",
+                cardGradient: "from-indigo-500/40 to-blue-600/40", badgeColor: "bg-indigo-500",
+                previewLatex: String.raw`0,64 \div 0,08`,
+                visual: { numStr: "0,64", denStr: "0,08", factor: 100, shifts: 2, intNum: 64, intDen: 8, quotient: 8 },
+                enunciado: () => (
+                    <span>Resuelve <MathDisplay inline latex="0,64 \div 0,08" /> usando potencias de 10.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Expresamos como fracción",
+                        latex: String.raw`\frac{0,64}{0,08} \quad (\text{ambos tienen 2 decimales})`,
+                        robotSpeech: "Tanto 0,64 como 0,08 tienen 2 cifras decimales. Por eso elegimos multiplicar por 100."
+                    },
+                    {
+                        badge: "Paso 2 · Multiplicamos ×100 arriba y abajo",
+                        latex: String.raw`\frac{0,64 \times 100}{0,08 \times 100} = \frac{64}{8}`,
+                        robotSpeech: "Corremos la coma 2 lugares a la derecha en el numerador y en el denominador: obtenemos 64 ÷ 8."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos naturales",
+                        latex: String.raw`\frac{64}{8} = 64 \div 8 = 8`,
+                        robotSpeech: "¡Facilísimo! 64 ÷ 8 = 8. Transformar a naturales hace que la división sea instantánea."
+                    }
+                ]
+            },
+            {
+                id: 8, block: 2, title: "Reto 8", subtitle: "Distintos decimales (×100)",
+                cardGradient: "from-fuchsia-500/40 to-pink-600/40", badgeColor: "bg-fuchsia-600",
+                previewLatex: String.raw`3,6 \div 0,12`,
+                visual: { numStr: "3,6", denStr: "0,12", factor: 100, shifts: 2, intNum: 360, intDen: 12, quotient: 30, addedZeroNote: "¡Ojo! 3,6 × 100 = 360 (se agrega un cero)" },
+                enunciado: () => (
+                    <span>Calcula <MathDisplay inline latex="3,6 \div 0,12" /> igualando con la mayor potencia de 10.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Buscamos el máximo de decimales",
+                        latex: String.raw`\frac{3,6}{0,12} \quad (\text{1 decimal arriba, 2 abajo} \implies \times 100)`,
+                        robotSpeech: "¡Cuidado aquí! 0,12 tiene 2 decimales y 3,6 solo 1. Siempre multiplicamos por la potencia del que tiene MÁS decimales: ×100."
+                    },
+                    {
+                        badge: "Paso 2 · Multiplicamos ×100 arriba y abajo",
+                        latex: String.raw`\frac{3,6 \times 100}{0,12 \times 100} = \frac{360}{12}`,
+                        robotSpeech: "Al correr 2 lugares en 3,6 nos falta una cifra, así que agregamos un cero: 360. Abajo queda 12."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos naturales",
+                        latex: String.raw`\frac{360}{12} = 360 \div 12 = 30`,
+                        robotSpeech: "Como 36 ÷ 12 = 3, entonces 360 ÷ 12 = 30. ¡Excelente dominio!"
+                    }
+                ]
+            },
+            {
+                id: 9, block: 2, title: "Reto 9", subtitle: "Centésimos exactos",
+                cardGradient: "from-lime-500/40 to-emerald-600/40", badgeColor: "bg-lime-600",
+                previewLatex: String.raw`1,25 \div 0,25`,
+                visual: { numStr: "1,25", denStr: "0,25", factor: 100, shifts: 2, intNum: 125, intDen: 25, quotient: 5 },
+                enunciado: () => (
+                    <span>Halla el cociente exacto de <MathDisplay inline latex="1,25 \div 0,25" />.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Expresamos como fracción",
+                        latex: String.raw`\frac{1,25}{0,25} \quad (\text{2 cifras decimales} \implies \times 100)`,
+                        robotSpeech: "Ambos números tienen 2 cifras decimales. Multiplicaremos arriba y abajo por 100."
+                    },
+                    {
+                        badge: "Paso 2 · Multiplicamos ×100 arriba y abajo",
+                        latex: String.raw`\frac{1,25 \times 100}{0,25 \times 100} = \frac{125}{25}`,
+                        robotSpeech: "Eliminamos las comas corriendo 2 lugares a la derecha: nos queda 125 entre 25."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos naturales",
+                        latex: String.raw`\frac{125}{25} = 125 \div 25 = 5`,
+                        robotSpeech: "25 cabe exactamente 5 veces en 125. ¡Respuesta final: 5!"
+                    }
+                ]
+            },
+            {
+                id: 10, block: 2, title: "Reto 10", subtitle: "Multiplicar ×1000",
+                cardGradient: "from-orange-500/40 to-red-600/40", badgeColor: "bg-orange-600",
+                previewLatex: String.raw`0,072 \div 0,009`,
+                visual: { numStr: "0,072", denStr: "0,009", factor: 1000, shifts: 3, intNum: 72, intDen: 9, quotient: 8 },
+                enunciado: () => (
+                    <span>Resuelve <MathDisplay inline latex="0,072 \div 0,009" /> multiplicando por 1000.</span>
+                ),
+                steps: [
+                    {
+                        badge: "Paso 1 · Expresamos como fracción",
+                        latex: String.raw`\frac{0,072}{0,009} \quad (\text{3 cifras decimales} \implies \times 1000)`,
+                        robotSpeech: "Ambos tienen 3 cifras después de la coma (milésimos). Usaremos la potencia ×1000."
+                    },
+                    {
+                        badge: "Paso 2 · Multiplicamos ×1000 arriba y abajo",
+                        latex: String.raw`\frac{0,072 \times 1000}{0,009 \times 1000} = \frac{72}{9}`,
+                        robotSpeech: "Al correr la coma 3 lugares a la derecha en ambos, los ceros a la izquierda desaparecen y queda 72 sobre 9."
+                    },
+                    {
+                        badge: "Paso 3 · Dividimos naturales",
+                        latex: String.raw`\frac{72}{9} = 72 \div 9 = 8`,
+                        robotSpeech: "72 ÷ 9 = 8. ¡Has dominado los dos casos de división con decimales!"
+                    }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 7. COMPONENTES DECORATIVOS: FONDO FLOTANTE, CONFETI Y ROBOT ASISTENTE
+        // =========================================================================
+        const FloatingBackground = memo(() => {
+            const symbols = ['÷', '0,1', '×10', '×100', '0,01', '→', '←', '='];
+            const elements = Array.from({ length: 28 }).map((_, i) => ({
+                id: i,
+                symbol: symbols[i % symbols.length],
+                left: `${(i * 3.7 + Math.random() * 4) % 98}%`,
+                animationDuration: `${11 + (i % 7) * 2.2}s`,
+                animationDelay: `-${(i * 1.4) % 20}s`,
+                fontSize: `${1.2 + (i % 4) * 0.65}rem`,
+                opacity: 0.08 + (i % 3) * 0.04
+            }));
+            return (
+                <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+                    {elements.map((el) => (
+                        <div
+                            key={el.id}
+                            className="absolute text-white font-black animate-floatUp select-none drop-shadow-lg"
+                            style={{
+                                left: el.left,
+                                bottom: '-15%',
+                                fontSize: el.fontSize,
+                                opacity: el.opacity,
+                                animationDuration: el.animationDuration,
+                                animationDelay: el.animationDelay
+                            }}
+                        >
+                            {el.symbol}
+                        </div>
+                    ))}
+                </div>
+            );
+        });
+
+        const Confetti = memo(() => {
+            const colors = ['#fde047', '#60a5fa', '#f472b6', '#34d399', '#a78bfa', '#fb923c'];
+            const pieces = Array.from({ length: 110 }).map((_, i) => ({
+                id: i,
+                left: `${50 + (Math.random() * 20 - 10)}%`,
+                color: colors[i % colors.length],
+                tx: `${(Math.random() - 0.5) * 820}px`,
+                ty: `${(Math.random() - 1) * 760}px`,
+                rot: `${Math.random() * 720}deg`,
+                delay: `${Math.random() * 0.2}s`
+            }));
+            return (
+                <div className="absolute inset-0 pointer-events-none z-50 flex items-center justify-center overflow-hidden">
+                    {pieces.map((p) => (
+                        <div
+                            key={p.id}
+                            className="absolute w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full animate-confettiExplosion shadow-sm"
+                            style={{
+                                backgroundColor: p.color,
+                                '--tx': p.tx,
+                                '--ty': p.ty,
+                                '--rot': p.rot,
+                                animationDelay: p.delay,
+                                left: p.left,
+                                top: '50%'
+                            }}
+                        />
+                    ))}
+                </div>
+            );
+        });
+
+        const RobotAssistant = ({ step, maxSteps }) => {
+            const isFinalStep = step >= maxSteps;
+            const isThinking = step === maxSteps - 1 && maxSteps > 1;
+
+            const getContainerAnim = () => {
+                if (isFinalStep) return 'animate-robotJump';
+                if (isThinking) return 'animate-robotThinkTilt';
+                return 'animate-robotFloat';
+            };
+            const getArmLAnim = () => {
+                if (isFinalStep) return 'rotate-[150deg] animate-pulse';
+                if (step > 0) return 'animate-robotTalkArmL';
+                return 'rotate-45';
+            };
+            const getArmRAnim = () => {
+                if (isFinalStep) return '-rotate-[150deg] animate-pulse';
+                if (step > 0) return 'animate-robotTalkArmR';
+                return '-rotate-45';
+            };
+
+            const getEyes = () => {
+                if (isFinalStep) return <div className="w-full flex justify-between px-1"><div className="w-2.5 h-1.5 bg-emerald-400 rounded-t-full mt-0.5"></div><div className="w-2.5 h-1.5 bg-emerald-400 rounded-t-full mt-0.5"></div></div>;
+                if (step === 0) return <div className="w-full flex justify-between px-1.5"><div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div><div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div></div>;
+                return <div className="w-full flex justify-between px-1"><div className="w-2.5 h-2.5 bg-yellow-400 rounded-full animate-bounce"></div><div className="w-2.5 h-2.5 bg-yellow-400 rounded-full animate-bounce"></div></div>;
+            };
+            const getMouth = () => {
+                if (isFinalStep) return <div className="w-4 h-2.5 bg-rose-400 rounded-b-full mt-1"></div>;
+                if (step === 0) return <div className="w-3 h-1 bg-cyan-300 rounded-full mt-1"></div>;
+                return <div className="w-2.5 h-2.5 bg-rose-400 rounded-full mt-1 animate-ping"></div>;
+            };
+
+            return (
+                <div className={`relative flex flex-col items-center drop-shadow-xl select-none ${getContainerAnim()}`}>
+                    <div className="relative z-0 flex flex-col items-center translate-y-1">
+                        <div className={`w-2.5 h-2.5 rounded-full shadow-[0_0_10px_currentColor] z-10 transition-colors duration-300 ${isFinalStep ? 'text-emerald-400 bg-emerald-400' : 'text-yellow-400 bg-yellow-400 animate-pulse'}`}></div>
+                        <div className="w-1.5 h-3 bg-slate-300"></div>
+                    </div>
+                    <div className="relative z-10 w-12 h-12 sm:w-15 sm:h-15 bg-gradient-to-br from-white to-slate-200 rounded-xl border-[2.5px] border-indigo-400 shadow-xl flex flex-col items-center justify-center p-1">
+                        <div className="w-full h-full bg-slate-900 rounded-lg flex flex-col items-center justify-center p-1 shadow-inner border-[1.5px] border-indigo-500">
+                            {getEyes()}
+                            {getMouth()}
+                        </div>
+                    </div>
+                    <div className={`absolute top-1/2 -left-1.5 w-2 h-4 bg-slate-200 border-[2px] border-indigo-400 rounded-full z-0 origin-top ${getArmLAnim()}`}></div>
+                    <div className={`absolute top-1/2 -right-1.5 w-2 h-4 bg-slate-200 border-[2px] border-indigo-400 rounded-full z-0 origin-top ${getArmRAnim()}`}></div>
+                </div>
+            );
+        };
+
+        // =========================================================================
+        // 8. APLICACIÓN PRINCIPAL
+        // =========================================================================
+        function App() {
+            const [view, setView] = useState('home');
+            const [exIdx, setExIdx] = useState(0);
+            const [step, setStep] = useState(0);
+            const [isMuted, setIsMuted] = useState(false);
+            const scrollContainerRef = useRef(null);
+
+            const curEx = EXERCISES[exIdx];
+            const maxSteps = curEx.steps.length - 1;
+            const curStepData = curEx.steps[step];
+            const EnunciadoText = curEx.enunciado;
+
+            const handleInteraction = () => {
+                AudioController.init();
+                AudioController.startBGM();
+            };
+
+            const startExercise = (index) => {
+                handleInteraction();
+                AudioController.play('swoosh');
+                setExIdx(index);
+                setStep(0);
+                setView('lab');
+            };
+
+            const nextStep = () => {
+                handleInteraction();
+                if (step < maxSteps) {
+                    const next = step + 1;
+                    setStep(next);
+                    AudioController.play(next === maxSteps ? 'success' : 'pop');
+                } else {
+                    AudioController.play('swoosh');
+                    if (exIdx < EXERCISES.length - 1) {
+                        setExIdx(exIdx + 1);
+                        setStep(0);
+                    } else {
+                        setView('home');
+                    }
+                }
+            };
+
+            const prevStep = () => {
+                handleInteraction();
+                if (step > 0) {
+                    setStep(step - 1);
+                    AudioController.play('pop-reverse');
+                }
+            };
+
+            const toggleMute = () => {
+                handleInteraction();
+                setIsMuted(AudioController.toggleMute());
+            };
+
+            useEffect(() => {
+                if (scrollContainerRef.current) {
+                    scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+                }
+            }, [step, exIdx, view]);
+
+            // ------------------------- VISTA PORTADA -------------------------
+            if (view === 'home') {
+                const block1 = EXERCISES.filter(e => e.block === 1);
+                const block2 = EXERCISES.filter(e => e.block === 2);
+
+                const renderCard = (ex) => {
+                    const idx = EXERCISES.findIndex(item => item.id === ex.id);
+                    return (
+                        <button
+                            key={ex.id}
+                            onClick={() => startExercise(idx)}
+                            className="group text-left p-4 rounded-[1.5rem] bg-white/10 backdrop-blur-xl border-[3px] border-white/30 hover:border-yellow-300 hover:-translate-y-1.5 hover:shadow-[0_18px_32px_rgba(0,0,0,0.35)] transition-all flex flex-col relative overflow-hidden shadow-lg min-h-[9.2rem]"
+                        >
+                            <div className={`absolute inset-0 bg-gradient-to-br ${ex.cardGradient} opacity-85 group-hover:opacity-100 transition-opacity`}></div>
+                            <div className="relative z-10 flex-1 flex flex-col">
+                                <div className="flex items-center justify-between mb-2">
+                                    <span className={`${ex.badgeColor} text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-sm`}>
+                                        Reto {ex.id}
+                                    </span>
+                                    <span className="text-white/90 text-xs font-extrabold">{ex.steps.length} pasos</span>
+                                </div>
+                                <div className="flex-1 my-1.5 bg-white/95 rounded-xl px-2.5 py-2 text-slate-900 shadow-inner flex items-center justify-center border border-white/60 pointer-events-none math-card">
+                                    <MathDisplay latex={ex.previewLatex} align="center" />
+                                </div>
+                                <div className="text-white text-sm font-black text-center mt-1.5 drop-shadow-md">
+                                    {ex.subtitle}
+                                </div>
+                            </div>
+                        </button>
+                    );
+                };
+
+                return (
+                    <div className="w-screen h-[100dvh] bg-gradient-to-br from-[#1e3a8a] via-[#4338ca] to-[#be185d] flex flex-col items-center justify-start p-4 sm:p-6 relative font-fun overflow-y-auto scrollbar-hide">
+                        <FloatingBackground />
+
+                        {/* Barra superior de portada */}
+                        <div className="w-[96%] max-w-[1400px] z-20 flex items-center justify-between mb-6 mt-1">
+                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl border-2 border-yellow-300 bg-white/15 backdrop-blur-md text-yellow-300 font-black tracking-wider uppercase shadow-md text-xs sm:text-base">
+                                <Rocket className="w-5 h-5 text-yellow-300" /> TuProfe20 Lab
+                            </div>
+                            <button onClick={toggleMute} title="Activar/Silenciar audio" className="p-2.5 sm:p-3 rounded-2xl bg-white/20 border-2 border-white/30 backdrop-blur-md text-white hover:bg-white/30 transition-all active:scale-95">
+                                {isMuted ? <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" /> : <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />}
+                            </button>
+                        </div>
+
+                        {/* Títulos principales */}
+                        <div className="relative z-10 text-center w-[96%] max-w-[1400px] flex flex-col items-center pb-12">
+                            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white mb-3 drop-shadow-[0_6px_0_rgba(0,0,0,0.3)] tracking-tight leading-tight">
+                                TuProfe20Lab. <span className="text-yellow-300 underline decoration-wavy decoration-cyan-400">División de Decimales: Casos</span>
+                            </h1>
+                            <p className="text-sm sm:text-lg lg:text-xl text-purple-100 mb-8 font-bold max-w-3xl leading-relaxed">
+                                Domina el salto de la coma y las potencias de 10 paso a paso con esquemas animados y pizarra digital 🚀✨🤖
+                            </p>
+
+                            {/* Caso 1 */}
+                            <div className="w-full mb-8">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <span className="px-4 py-1.5 rounded-xl bg-yellow-400 text-slate-900 font-black text-xs sm:text-sm uppercase tracking-wider shadow-md">
+                                        Caso 1 · Decimal ÷ Entero (Retos 1 - 5)
+                                    </span>
+                                    <div className="flex-1 h-0.5 bg-white/25 rounded-full"></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                                    {block1.map(renderCard)}
+                                </div>
+                            </div>
+
+                            {/* Caso 2 */}
+                            <div className="w-full">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <span className="px-4 py-1.5 rounded-xl bg-cyan-400 text-slate-900 font-black text-xs sm:text-sm uppercase tracking-wider shadow-md">
+                                        Caso 2 · Decimal ÷ Decimal (Retos 6 - 10)
+                                    </span>
+                                    <div className="flex-1 h-0.5 bg-white/25 rounded-full"></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                                    {block2.map(renderCard)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // ------------------------- VISTA LABORATORIO -------------------------
+            return (
+                <div className="w-screen h-[100dvh] bg-gradient-to-br from-[#0f172a] via-[#312e81] to-[#831843] text-slate-800 flex flex-col p-2 sm:p-3.5 relative font-fun overflow-hidden">
+                    <FloatingBackground />
+                    {step === maxSteps && <Confetti />}
+
+                    {/* Barra superior de navegación */}
+                    <div className="shrink-0 relative z-10 w-[98%] max-w-[1440px] mx-auto flex justify-between items-center mb-2.5 px-1 gap-2">
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => { AudioController.play('swoosh'); setView('home'); }}
+                                className="flex items-center justify-center px-3.5 py-2 rounded-[1rem] bg-white/10 border-[2.5px] border-white/30 backdrop-blur-md text-white font-black hover:bg-white/20 transition-all shadow-lg active:scale-95 text-xs sm:text-sm"
+                            >
+                                <Home className="w-4 h-4 sm:w-5 sm:h-5 sm:mr-1.5" />
+                                <span className="hidden sm:inline">Portada</span>
+                            </button>
+                            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-yellow-300/40 text-yellow-300 font-black text-xs uppercase tracking-wider">
+                                <Rocket className="w-4 h-4" /> TuProfe20Lab. División de Decimales
+                            </div>
+                        </div>
+
+                        {/* Selector rápido 1-10 */}
+                        <div className="flex items-center gap-1 sm:gap-1.5 bg-black/35 p-1.5 rounded-[1rem] border-2 border-white/20 backdrop-blur-md shadow-lg overflow-x-auto scrollbar-hide max-w-[60vw]">
+                            {EXERCISES.map((ex, i) => (
+                                <button
+                                    key={ex.id}
+                                    onClick={() => startExercise(i)}
+                                    className={`shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-[0.7rem] font-black text-xs sm:text-sm transition-all ${
+                                        exIdx === i
+                                            ? 'bg-yellow-400 text-slate-900 scale-110 shadow-[0_0_12px_rgba(250,204,21,0.7)]'
+                                            : 'text-white hover:bg-white/20'
+                                    }`}
+                                >
+                                    {ex.id}
+                                </button>
+                            ))}
+                        </div>
+
+                        <button onClick={toggleMute} title="Audio" className="p-2 sm:p-2.5 rounded-[1rem] bg-white/10 border-[2.5px] border-white/30 text-white hover:bg-white/20 transition-all shadow-lg active:scale-95">
+                            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                        </button>
+                    </div>
+
+                    {/* Contenedor principal de la pizarra */}
+                    <div className="flex-1 min-h-0 relative z-10 w-[98%] max-w-[1440px] mx-auto bg-white rounded-[1.8rem] sm:rounded-[2.2rem] border-[5px] sm:border-[7px] border-slate-100 shadow-[0_25px_55px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden">
+                        
+                        {/* Cabecera oscura con enunciado */}
+                        <div className="shrink-0 bg-slate-900 border-b-[4px] border-cyan-500 px-4 py-2.5 sm:px-6 sm:py-3 flex flex-col justify-center relative shadow-md z-20">
+                            <div className="flex justify-between items-center w-full max-w-6xl mx-auto mb-1.5">
+                                <div className="flex items-center gap-2">
+                                    <span className="bg-cyan-500 text-slate-900 font-black text-xs px-2.5 py-0.5 rounded-md uppercase tracking-widest shadow-sm">
+                                        {curEx.title}
+                                    </span>
+                                    <span className="text-slate-300 font-bold text-xs hidden sm:inline">
+                                        {curEx.block === 1 ? 'Caso 1 · Decimal ÷ Entero' : 'Caso 2 · Decimal ÷ Decimal'}
+                                    </span>
+                                </div>
+                                <span className="text-yellow-300 font-extrabold text-xs sm:text-sm bg-white/10 px-3 py-0.5 rounded-md">
+                                    {curEx.subtitle}
+                                </span>
+                            </div>
+                            <div className="text-white font-bold text-sm sm:text-base md:text-lg text-center w-full max-w-5xl mx-auto leading-snug math-enunciado">
+                                <EnunciadoText />
+                            </div>
+                        </div>
+
+                        {/* Área dividida 50% / 50% */}
+                        <div className="flex-1 flex flex-col md:flex-row bg-slate-50 overflow-hidden relative">
+                            
+                            {/* PANEL IZQUIERDO: DESARROLLO PASO A PASO */}
+                            <div
+                                ref={scrollContainerRef}
+                                className="w-full md:w-1/2 flex-1 px-5 py-5 sm:px-8 sm:py-6 overflow-y-auto scrollbar-hide flex flex-col gap-5 pb-20 relative z-10 border-b-2 md:border-b-0 md:border-r-2 border-slate-200/70"
+                            >
+                                <div className="absolute inset-0 opacity-[0.04] bg-[radial-gradient(#0f172a_1.5px,transparent_1.5px)] [background-size:20px_20px] pointer-events-none"></div>
+                                
+                                <div className="relative z-10 flex items-center justify-between border-b border-slate-200 pb-2 mb-1">
+                                    <span className="text-xs font-black uppercase tracking-widest text-indigo-600">
+                                        Desarrollo Paso a Paso
+                                    </span>
+                                    <span className="text-xs font-extrabold text-slate-400">
+                                        {curEx.block === 1 ? 'Salto → Divide → Regresa ←' : 'Potencia de 10 (×10, ×100...)'}
+                                    </span>
+                                </div>
+
+                                {curEx.steps.slice(0, step + 1).map((s, idx) => {
+                                    const isCurrent = idx === step;
+                                    const isFinal = isCurrent && step === maxSteps;
+                                    return (
+                                        <div
+                                            key={`${exIdx}-${idx}`}
+                                            className={`relative z-10 pl-4 transition-all duration-300 border-l-[4px] ${
+                                                isFinal
+                                                    ? 'border-emerald-500 opacity-100 animate-slideInRight'
+                                                    : isCurrent
+                                                        ? 'border-cyan-500 opacity-100 animate-slideInRight'
+                                                        : 'border-slate-300 opacity-55'
+                                            }`}
+                                        >
+                                            <div className="mb-1 flex items-center gap-2">
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full font-black text-[11px] sm:text-xs tracking-wide ${
+                                                        isFinal
+                                                            ? 'bg-emerald-500 text-white shadow-sm'
+                                                            : isCurrent
+                                                                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm'
+                                                                : 'bg-slate-200 text-slate-600'
+                                                    }`}
+                                                >
+                                                    {isCurrent && <Sparkles className="w-3.5 h-3.5" />}
+                                                    {s.badge}
+                                                </span>
+                                            </div>
+                                            <div
+                                                className={`py-1 ${
+                                                    isFinal
+                                                        ? 'math-final'
+                                                        : isCurrent
+                                                            ? 'math-current'
+                                                            : 'math-history'
+                                                }`}
+                                            >
+                                                <MathDisplay latex={s.latex} align="left" />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {/* PANEL DERECHO: ESQUEMA VISUAL ANIMADO */}
+                            <div className="w-full md:w-1/2 flex-1 bg-white/70 p-3 sm:p-5 flex flex-col items-center justify-center relative z-10 pointer-events-none">
+                                <h3 className="absolute top-3 left-4 font-black text-slate-400 uppercase tracking-widest text-[11px] sm:text-xs flex items-center gap-1.5 z-20">
+                                    <Shapes className="w-4 h-4 text-cyan-500" /> Esquema Visual del Proceso
+                                </h3>
+                                <div className="w-full h-full flex items-center justify-center pt-5 pointer-events-auto">
+                                    <DecimalDivisionGraphic key={`g-${exIdx}-${step}`} exercise={curEx} step={step} />
+                                </div>
+                            </div>
+
+                            {/* Pizarra superpuesta interactiva */}
+                            <DrawingCanvas />
+                        </div>
+
+                        {/* Barra del Robot Asistente */}
+                        <div className="shrink-0 bg-white w-full px-4 py-2 sm:px-6 sm:py-2.5 flex items-center gap-3 sm:gap-5 border-t-[3px] border-slate-100 z-30 relative shadow-[0_-8px_18px_rgba(0,0,0,0.04)]">
+                            <div className="shrink-0 absolute -top-9 sm:relative sm:top-0 left-3 sm:left-0 drop-shadow-xl z-50">
+                                <RobotAssistant step={step} maxSteps={maxSteps} />
+                            </div>
+                            <div className="flex-1 text-xs sm:text-sm md:text-base font-bold text-slate-700 leading-snug bg-blue-50/85 px-3 py-2 sm:px-4 sm:py-2.5 rounded-[1rem] border-2 border-blue-100 min-h-[2.8rem] flex items-center shadow-sm ml-[3.4rem] sm:ml-0">
+                                <div key={`speech-${exIdx}-${step}`} className="animate-slideInRight w-full">
+                                    {curStepData.robotSpeech}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Barra inferior de controles de paso */}
+                        <div className="shrink-0 bg-gradient-to-b from-[#e0e7ff] to-[#c7d2fe] p-2 sm:p-2.5 w-full flex flex-col items-center border-t-[3px] border-white z-40">
+                            <div className="flex justify-center items-stretch w-full max-w-4xl gap-2 sm:gap-3 h-9 sm:h-10">
+                                <button
+                                    onClick={prevStep}
+                                    disabled={step === 0}
+                                    className="flex-[0.8] bg-[#a5b4fc] border-b-[4px] border-[#6366f1] text-[#312e81] rounded-l-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 active:border-b-0 active:translate-y-[4px] disabled:opacity-40 transition-all hover:bg-[#c7d2fe]"
+                                >
+                                    <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 stroke-[3px]" />
+                                    <span className="hidden sm:inline">Atrás</span>
+                                </button>
+                                <div className="bg-[#6366f1] text-white font-black px-3 sm:px-5 text-xs sm:text-sm flex items-center justify-center border-b-[4px] border-[#4338ca] shadow-inner whitespace-nowrap min-w-[4.5rem]">
+                                    Paso {step + 1}/{maxSteps + 1}
+                                </div>
+                                <button
+                                    onClick={nextStep}
+                                    className={`flex-[2] border-b-[4px] text-white rounded-r-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 active:border-b-0 active:translate-y-[4px] transition-all shadow-sm hover:brightness-110 ${
+                                        step === maxSteps
+                                            ? 'bg-gradient-to-r from-[#10b981] to-[#047857] border-[#065f46] animate-pulse'
+                                            : 'bg-gradient-to-r from-[#06b6d4] to-[#0284c7] border-[#0369a1]'
+                                    }`}
+                                >
+                                    <span>
+                                        {step < maxSteps
+                                            ? '¡Siguiente Paso!'
+                                            : exIdx < EXERCISES.length - 1
+                                                ? `Siguiente Reto (${curEx.id + 1})`
+                                                : '¡Volver a Portada!'}
+                                    </span>
+                                    <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 stroke-[3px]" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
