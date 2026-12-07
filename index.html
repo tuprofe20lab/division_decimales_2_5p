@@ -113,7 +113,7 @@
         .operation,.operation .katex,.operation .math-flow-line { opacity:1 !important; }
         .operation .math-flow-line { justify-content:safe center; padding:.35rem 0; }
         .lab-scroll { flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#f1f5f9 }
-        .lab-work { position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;min-height:100%;padding:.65rem .9rem 1rem;gap:.75rem;align-content:start }
+        .lab-work { position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;min-height:100%;padding:.65rem .9rem 1rem;gap:.75rem;align-content:start }
         .board-tools { grid-column:1/-1;order:-1;position:relative;z-index:120;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.35rem;background:#fff;border:1px solid #cbd5e1;border-radius:.9rem }
         .board-color { width:28px;height:28px;border-radius:999px;border:2px solid white;box-shadow:0 0 0 1px #64748b }
         .board-color[aria-pressed="true"] { box-shadow:0 0 0 2px #312e81 }
@@ -124,7 +124,17 @@
         .practice-option:hover { background:#eef2ff }
         .practice-option[aria-pressed="true"] { border-color:#4338ca;box-shadow:0 0 0 2px #c7d2fe }
         .lab-work button:focus-visible, .step-tab:focus-visible { outline:3px solid #4f46e5;outline-offset:2px }
-        .lab-graphic svg { display:block;width:100%;height:auto;max-height:410px }
+        .lab-graphic { width:100%;max-width:900px;margin:0 auto;overflow:hidden;background:linear-gradient(148deg,#fff 44%,#ecfeff 100%);border:2px solid #a5b4fc }
+        .lab-graphic svg[role="img"] { display:block;width:100%;height:auto;max-height:450px;min-height:0; }
+        .lab-graphic .svg-pop { animation:visual-lift .52s cubic-bezier(.2,.7,.3,1) both; }
+        .visual-rule { background:#eef2ff;border:2px solid #c7d2fe;border-radius:1rem;animation:visual-lift .48s cubic-bezier(.2,.7,.3,1) both; }
+        .visual-rule.math-final { background:#ecfdf5;border-color:#6ee7b7 }
+        .number-pop { transform-box:fill-box;transform-origin:center;animation:digit-beat .72s ease both; }
+        .comma-shift { animation:comma-hop .95s cubic-bezier(.25,.5,.3,1) both; }
+        @keyframes visual-lift { 0%{transform:translateY(8px) scale(.98)} 65%{transform:translateY(-2px) scale(1.014)} 100%{transform:none} }
+        @keyframes digit-beat { 0%,100%{transform:none} 45%{transform:translateY(-4px) scale(1.12)} }
+        @keyframes comma-hop { 0%{transform:translateX(var(--comma-start))} 48%{transform:translate(calc(var(--comma-start) * .48),-19px)} 82%{transform:translateY(2px)} 100%{transform:none} }
+        @media(prefers-reduced-motion:reduce) { .lab-graphic .svg-pop,.visual-rule,.number-pop,.comma-shift {animation:none!important} }
         @media(max-width:767px) {
             .lab-work { grid-template-columns:minmax(0,1fr);padding:.45rem .45rem .75rem;gap:.6rem }
             .lab-card { padding:.6rem }
@@ -551,7 +561,7 @@
                                     return (
                                         <g key={i}>
                                             <rect x={x + 3} y="102" width={cellW - 6} height="58" rx="10" fill={isDec ? "#fef08a" : "#e2e8f0"} stroke={isDec ? "#eab308" : "#94a3b8"} strokeWidth="3" />
-                                            <text x={x + cellW / 2} y="142" textAnchor="middle" fontSize="30" fontWeight="900" fill="#0f172a">{d}</text>
+                                            <text className="number-pop" x={x + cellW / 2} y="142" textAnchor="middle" fontSize="34" fontWeight="900" fill="#0f172a">{d}</text>
                                             {isDec && <text x={x + cellW / 2} y="182" textAnchor="middle" fontSize="12" fontWeight="900" fill="#b45309">{i - commaIdx + 1}°</text>}
                                         </g>
                                     );
@@ -582,7 +592,7 @@
                                     return (
                                         <g key={i}>
                                             <rect x={x + 3} y="114" width={cellW - 6} height="58" rx="10" fill={isDec ? "#ffedd5" : "#f1f5f9"} stroke={isDec ? "#fb923c" : "#cbd5e1"} strokeWidth="2.5" />
-                                            <text x={x + cellW / 2} y="154" textAnchor="middle" fontSize="30" fontWeight="900" fill="#0f172a">{d}</text>
+                                            <text className="number-pop" x={x + cellW / 2} y="154" textAnchor="middle" fontSize="34" fontWeight="900" fill="#0f172a">{d}</text>
                                         </g>
                                     );
                                 })}
@@ -608,8 +618,10 @@
 
                                 {/* Coma fantasma y nueva coma */}
                                 <circle cx={startX + commaIdx * cellW} cy="170" r="8" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" strokeDasharray="3 2" />
-                                <circle cx={startX + (commaIdx + shifts) * cellW} cy="170" r="11" fill="#f97316" stroke="#ffffff" strokeWidth="2.5" className="svg-pop" />
-                                <text x={startX + (commaIdx + shifts) * cellW} y="176" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+                                <g className="comma-shift" style={{'--comma-start': `${-shifts * cellW}px`}}>
+                                    <circle cx={startX + (commaIdx + shifts) * cellW} cy="170" r="12" fill="#ea580c" stroke="#ffffff" strokeWidth="2.5" />
+                                    <text x={startX + (commaIdx + shifts) * cellW} y="176" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+                                </g>
 
                                 <rect x="75" y="255" width="370" height="48" rx="14" fill="#ffedd5" stroke="#ea580c" strokeWidth="3" />
                                 <text x="260" y="285" textAnchor="middle" fontSize="18" fontWeight="900" fill="#9a3412">
@@ -628,17 +640,17 @@
 
                                 {/* Cajas de la división */}
                                 <rect x="75" y="102" width="115" height="72" rx="16" fill="#3b82f6" />
-                                <text x="132" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{intDiv}</text>
+                                <text className="number-pop" x="132" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#ffffff">{intDiv}</text>
 
                                 <text x="214" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">÷</text>
 
                                 <rect x="238" y="102" width="90" height="72" rx="16" fill="#6366f1" />
-                                <text x="283" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{divisor}</text>
+                                <text className="number-pop" x="283" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#ffffff">{divisor}</text>
 
                                 <text x="348" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">=</text>
 
                                 <rect x="368" y="102" width="84" height="72" rx="16" fill="#facc15" stroke="#ca8a04" strokeWidth="3" />
-                                <text x="410" y="149" textAnchor="middle" fontSize="32" fontWeight="900" fill="#0f172a">{intQuot}</text>
+                                <text className="number-pop" x="410" y="149" textAnchor="middle" fontSize="36" fontWeight="900" fill="#0f172a">{intQuot}</text>
 
                                 <rect x="70" y="255" width="380" height="48" rx="14" fill="#dbeafe" stroke="#2563eb" strokeWidth="3" />
                                 <text x="260" y="285" textAnchor="middle" fontSize="16" fontWeight="900" fill="#1e3a8a">
@@ -661,7 +673,7 @@
                                     return (
                                         <g key={i}>
                                             <rect x={x + 3} y="116" width={cellW - 6} height="58" rx="10" fill={isAddedZero ? "#fef08a" : "#d1fae5"} stroke={isAddedZero ? "#eab308" : "#10b981"} strokeWidth="3" />
-                                            <text x={x + cellW / 2} y="156" textAnchor="middle" fontSize="30" fontWeight="900" fill={isAddedZero ? "#b45309" : "#065f46"}>{d}</text>
+                                            <text className="number-pop" x={x + cellW / 2} y="156" textAnchor="middle" fontSize="34" fontWeight="900" fill={isAddedZero ? "#b45309" : "#065f46"}>{d}</text>
                                             {isAddedZero && <text x={x + cellW / 2} y="192" textAnchor="middle" fontSize="11" fontWeight="900" fill="#b45309">cero</text>}
                                         </g>
                                     );
@@ -687,8 +699,10 @@
                                 })}
 
                                 {/* Coma final */}
-                                <circle cx={fStartX + finalCommaIdx * cellW} cy="172" r="11" fill="#10b981" stroke="#ffffff" strokeWidth="2.5" className="svg-pop" />
-                                <text x={fStartX + finalCommaIdx * cellW} y="178" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+                                <g className="comma-shift" style={{'--comma-start': `${shifts * cellW}px`}}>
+                                    <circle cx={fStartX + finalCommaIdx * cellW} cy="172" r="12" fill="#047857" stroke="#ffffff" strokeWidth="2.5" />
+                                    <text x={fStartX + finalCommaIdx * cellW} y="178" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">,</text>
+                                </g>
 
                                 <rect x="65" y="255" width="390" height="50" rx="16" fill="#10b981" />
                                 <text x="260" y="287" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">
@@ -719,12 +733,12 @@
                             <rect x="65" y="52" width="390" height="185" rx="22" fill="#f8fafc" stroke="#334155" strokeWidth="3.5" />
                             
                             <rect x="160" y="72" width="200" height="56" rx="14" fill="#e0f2fe" stroke="#0284c7" strokeWidth="3" />
-                            <text x="260" y="110" textAnchor="middle" fontSize="30" fontWeight="900" fill="#0369a1">{numStr}</text>
+                            <text className="number-pop" x="260" y="110" textAnchor="middle" fontSize="34" fontWeight="900" fill="#0369a1">{numStr}</text>
 
                             <line x1="130" y1="145" x2="390" y2="145" stroke="#0f172a" strokeWidth="5" strokeLinecap="round" />
 
                             <rect x="160" y="162" width="200" height="56" rx="14" fill="#fce7f3" stroke="#db2777" strokeWidth="3" />
-                            <text x="260" y="200" textAnchor="middle" fontSize="30" fontWeight="900" fill="#9d174d">{denStr}</text>
+                            <text className="number-pop" x="260" y="200" textAnchor="middle" fontSize="34" fontWeight="900" fill="#9d174d">{denStr}</text>
 
                             <rect x="55" y="258" width="410" height="46" rx="14" fill="#fef3c7" stroke="#f59e0b" strokeWidth="3" />
                             <text x="260" y="287" textAnchor="middle" fontSize="15" fontWeight="900" fill="#92400e">
@@ -743,14 +757,14 @@
 
                             {/* Numerador */}
                             <rect x="55" y="72" width="130" height="52" rx="12" fill="#ffffff" stroke="#0284c7" strokeWidth="2.5" />
-                            <text x="120" y="107" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0f172a">{numStr}</text>
+                            <text className="number-pop" x="120" y="107" textAnchor="middle" fontSize="28" fontWeight="900" fill="#0f172a">{numStr}</text>
 
                             <path d="M 195 98 L 285 98" stroke="#0284c7" strokeWidth="4" markerEnd="url(#arrowCyan)" />
                             <rect x="206" y="64" width="68" height="26" rx="8" fill="#facc15" />
                             <text x="240" y="82" textAnchor="middle" fontSize="14" fontWeight="900" fill="#0f172a">× {factor}</text>
 
                             <rect x="302" y="72" width="155" height="52" rx="12" fill="#0284c7" />
-                            <text x="380" y="107" textAnchor="middle" fontSize="28" fontWeight="900" fill="#ffffff">{intNum}</text>
+                            <text className="number-pop" x="380" y="107" textAnchor="middle" fontSize="32" fontWeight="900" fill="#ffffff">{intNum}</text>
 
                             {/* Línea fraccionaria */}
                             <line x1="55" y1="143" x2="185" y2="143" stroke="#0f172a" strokeWidth="4" strokeLinecap="round" />
@@ -759,14 +773,14 @@
 
                             {/* Denominador */}
                             <rect x="55" y="160" width="130" height="52" rx="12" fill="#ffffff" stroke="#db2777" strokeWidth="2.5" />
-                            <text x="120" y="195" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0f172a">{denStr}</text>
+                            <text className="number-pop" x="120" y="195" textAnchor="middle" fontSize="28" fontWeight="900" fill="#0f172a">{denStr}</text>
 
                             <path d="M 195 186 L 285 186" stroke="#0284c7" strokeWidth="4" markerEnd="url(#arrowCyan)" />
                             <rect x="206" y="194" width="68" height="26" rx="8" fill="#facc15" />
                             <text x="240" y="212" textAnchor="middle" fontSize="14" fontWeight="900" fill="#0f172a">× {factor}</text>
 
                             <rect x="302" y="160" width="155" height="52" rx="12" fill="#db2777" />
-                            <text x="380" y="195" textAnchor="middle" fontSize="28" fontWeight="900" fill="#ffffff">{intDen}</text>
+                            <text className="number-pop" x="380" y="195" textAnchor="middle" fontSize="32" fontWeight="900" fill="#ffffff">{intDen}</text>
 
                             <rect x="45" y="258" width="430" height="46" rx="14" fill="#e0f2fe" stroke="#0284c7" strokeWidth="3" />
                             <text x="260" y="286" textAnchor="middle" fontSize="14.5" fontWeight="900" fill="#0c4a6e">
@@ -784,17 +798,17 @@
                             <rect x="40" y="55" width="440" height="175" rx="22" fill="#ecfdf5" stroke="#10b981" strokeWidth="4" />
 
                             <rect x="65" y="102" width="115" height="72" rx="16" fill="#0284c7" />
-                            <text x="122" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{intNum}</text>
+                            <text className="number-pop" x="122" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#ffffff">{intNum}</text>
 
                             <text x="205" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">÷</text>
 
                             <rect x="230" y="102" width="95" height="72" rx="16" fill="#db2777" />
-                            <text x="277" y="149" textAnchor="middle" fontSize="30" fontWeight="900" fill="#ffffff">{intDen}</text>
+                            <text className="number-pop" x="277" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#ffffff">{intDen}</text>
 
                             <text x="345" y="149" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">=</text>
 
                             <rect x="368" y="102" width="88" height="72" rx="16" fill="#10b981" stroke="#047857" strokeWidth="3" />
-                            <text x="412" y="149" textAnchor="middle" fontSize="32" fontWeight="900" fill="#ffffff">{quotient}</text>
+                            <text className="number-pop" x="412" y="149" textAnchor="middle" fontSize="36" fontWeight="900" fill="#ffffff">{quotient}</text>
 
                             <rect x="65" y="255" width="390" height="50" rx="16" fill="#10b981" />
                             <text x="260" y="287" textAnchor="middle" fontSize="20" fontWeight="900" fill="#ffffff">
@@ -1227,20 +1241,10 @@
             const [isMuted, setIsMuted] = useState(false);
             const scrollContainerRef = useRef(null);
             const [replay, setReplay] = useState(0);
-            const [answer, setAnswer] = useState(null);
 
             const curEx = EXERCISES[exIdx];
             const maxSteps = curEx.steps.length - 1;
             const curStepData = curEx.steps[step];
-            const visual = curEx.visual;
-            const correct = curEx.block === 1 ? visual.finalStr : String(visual.quotient);
-            const answerNumber = Number(correct.replace(',', '.'));
-            const formatOption = value => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 4 }).format(value).replace('.', ',');
-            const distractors = curEx.block === 1
-                ? [formatOption(answerNumber * 10), formatOption(answerNumber / 10)]
-                : [formatOption(answerNumber / 10), formatOption(answerNumber + 2)];
-            const options = distractors.slice();
-            options.splice(curEx.id % 3, 0, correct);
             const showLines = (s, align = 'center') => {
                 // Divide los comentarios y las cadenas largas en líneas aptas para celular.
                 const leading = s.latex.split(' \\quad ')[0];
@@ -1257,7 +1261,6 @@
                 handleInteraction();
                 AudioController.play('swoosh');
                 setExIdx(index);
-                setAnswer(null);
                 setStep(0);
                 setView('lab');
             };
@@ -1272,7 +1275,6 @@
                     AudioController.play('swoosh');
                     if (exIdx < EXERCISES.length - 1) {
                         setExIdx(exIdx + 1);
-                        setAnswer(null);
                         setStep(0);
                     } else {
                         setView('home');
@@ -1464,60 +1466,17 @@
 
                         <div className="lab-scroll" ref={scrollContainerRef}>
                             <div className="lab-work" key={exIdx}>
-                                <section className="lab-card" aria-label="Operaciones paso a paso">
-                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                        <h2 className="text-xs font-black uppercase tracking-wide text-indigo-800">Desarrollo paso a paso</h2>
-                                        <span className="text-xs font-black text-indigo-800">Paso {step + 1} de {maxSteps + 1}</span>
-                                    </div>
-                                    <div key={`operation-${step}`} className={`operation my-1 rounded-xl border-2 px-2 py-2 ${step === maxSteps ? 'math-final border-emerald-400 bg-emerald-50' : 'math-current border-cyan-300 bg-cyan-50'}`}>
-                                        <div className="text-center text-sm font-black text-indigo-950">{curStepData.badge}</div>
-                                        {showLines(curStepData)}
-                                    </div>
-                                    {step === 0 && (
-                                        <div className="mt-3 rounded-xl bg-indigo-50 p-2.5" aria-label="Predice el resultado">
-                                            <p className="font-black text-indigo-950 text-sm mb-1.5">Antes de avanzar: ¿cuál crees que será el cociente?</p>
-                                            <div className="grid grid-cols-3 gap-1.5">
-                                                {options.map(option => <button type="button" key={option} aria-pressed={answer === option} className="practice-option" onClick={() => {
-                                                    handleInteraction();
-                                                    setAnswer(option);
-                                                    AudioController.play(option === correct ? 'success' : 'pop');
-                                                }}>{option}</button>)}
-                                            </div>
-                                            <p className="mt-1.5 min-h-[1.1rem] text-xs font-extrabold text-indigo-950" aria-live="polite">{answer === null ? 'Elige una opción o sigue al próximo paso.' : answer === correct ? '¡Correcto! Ahora compruébalo paso a paso.' : 'Aún no. Prueba otra opción o comprueba con los pasos.'}</p>
-                                        </div>
-                                    )}
-                                    {step > 0 && (
-                                        <details key={`history-${step}`} className="mt-3">
-                                            <summary className="cursor-pointer text-sm font-black text-indigo-800">Ver pasos anteriores ({step})</summary>
-                                            {curEx.steps.slice(0, step).map(s => (
-                                                <div key={s.badge} className="operation math-history mt-2 rounded-xl border border-slate-300 bg-white px-2 py-1">
-                                                    <div className="text-center text-xs font-black text-slate-800">{s.badge}</div>
-                                                    {showLines(s)}
-                                                </div>
-                                            ))}
-                                        </details>
-                                    )}
-                                </section>
-                                <section className="lab-card lab-graphic" aria-label="Esquema animado">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <h3 className="text-xs font-black uppercase tracking-wide text-indigo-800 flex items-center gap-1"><Shapes className="w-4 h-4 text-indigo-600" /> Esquema visual</h3>
+                                <section className="lab-card lab-graphic" aria-label="Operación animada">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 mb-2">
+                                        <h2 className="text-sm sm:text-base font-black text-indigo-950 flex items-center gap-2"><Shapes className="w-5 h-5 text-indigo-600" /> {curStepData.badge}</h2>
                                         <button type="button" onClick={replayGraphic} className="min-h-[44px] px-2.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 text-xs font-black">↻ Repetir animación</button>
+                                    </div>
+                                    <div key={`visual-rule-${step}-${replay}`} className={`operation visual-rule py-2 px-1 ${step === maxSteps ? 'math-final' : 'math-current'}`}>
+                                        {showLines(curStepData)}
                                     </div>
                                     <DecimalDivisionGraphic key={`g-${exIdx}-${step}-${replay}`} exercise={curEx} step={step} />
                                 </section>
                                 <DrawingCanvas />
-                            </div>
-                        </div>
-
-                        {/* Barra del Robot Asistente */}
-                        <div className="shrink-0 bg-white w-full px-4 py-2 sm:px-6 sm:py-2.5 flex items-center gap-3 sm:gap-5 border-t-[3px] border-slate-100 z-30 relative shadow-[0_-8px_18px_rgba(0,0,0,0.04)]">
-                            <div className="hidden sm:block shrink-0 drop-shadow-xl z-50">
-                                <RobotAssistant step={step} maxSteps={maxSteps} />
-                            </div>
-                            <div className="flex-1 text-xs sm:text-sm md:text-base font-bold text-slate-700 leading-snug bg-blue-50/85 px-3 py-2 sm:px-4 sm:py-2.5 rounded-[1rem] border-2 border-blue-100 min-h-[2.8rem] flex items-center shadow-sm">
-                                <div key={`speech-${exIdx}-${step}`} className="animate-slideInRight w-full">
-                                    {curStepData.robotSpeech}
-                                </div>
                             </div>
                         </div>
 
