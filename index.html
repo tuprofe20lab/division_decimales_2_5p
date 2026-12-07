@@ -9,7 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.28.5/babel.min.js"></script>
     
     <!-- KaTeX para renderizado matemático -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
@@ -104,6 +104,31 @@
             align-items: center;
             overflow-x: auto;
             padding: 0.25rem 0;
+        }
+        /* Operaciones grandes y zona de práctica adaptable a pantallas táctiles. */
+        .math-card .katex { font-size:clamp(1.42rem,2.25vw,2.15rem)!important }
+        .math-enunciado .katex { font-size:clamp(1.85rem,5vw,3.25rem)!important }
+        .math-current .katex,.math-final .katex { font-size:clamp(1.44rem,4.3vw,2.5rem)!important }
+        .math-history .katex { font-size:clamp(1.24rem,3.6vw,1.85rem)!important;color:#0f172a!important }
+        .operation,.operation .katex,.operation .math-flow-line { opacity:1 !important; }
+        .operation .math-flow-line { justify-content:safe center; padding:.35rem 0; }
+        .lab-scroll { flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#f1f5f9 }
+        .lab-work { position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;min-height:100%;padding:3.65rem .9rem 1rem;gap:.9rem }
+        .lab-card { min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:1.1rem;padding:.8rem;box-shadow:0 3px 10px #0f172a0e }
+        .step-tab { min-width:44px;min-height:44px;border:1px solid #a5b4fc;border-radius:.65rem;color:#312e81;font-weight:900;background:#fff; }
+        .step-tab[aria-current="step"] { background:#4338ca;color:#fff;border-color:#4338ca }
+        .practice-option { min-height:44px;border-radius:.7rem;border:2px solid #a5b4fc;color:#312e81;font-size:1.15rem;font-weight:900;background:#fff }
+        .practice-option:hover { background:#eef2ff }
+        .practice-option[aria-pressed="true"] { border-color:#4338ca;box-shadow:0 0 0 2px #c7d2fe }
+        .lab-work button:focus-visible, .step-tab:focus-visible { outline:3px solid #4f46e5;outline-offset:2px }
+        .lab-graphic svg { display:block;width:100%;height:auto;max-height:410px }
+        @media(max-width:767px) {
+            .lab-work { grid-template-columns:minmax(0,1fr);padding:3.4rem .45rem .75rem;gap:.6rem }
+            .lab-card { padding:.6rem }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .svg-pop,.arc-anim,[class*="animate-"] {animation:none!important;transition:none!important}
+            .arc-anim {stroke-dashoffset:0}
         }
     </style>
 </head>
@@ -1215,11 +1240,27 @@
             const [step, setStep] = useState(0);
             const [isMuted, setIsMuted] = useState(false);
             const scrollContainerRef = useRef(null);
+            const [replay, setReplay] = useState(0);
+            const [answer, setAnswer] = useState(null);
 
             const curEx = EXERCISES[exIdx];
             const maxSteps = curEx.steps.length - 1;
             const curStepData = curEx.steps[step];
-            const EnunciadoText = curEx.enunciado;
+            const visual = curEx.visual;
+            const correct = curEx.block === 1 ? visual.finalStr : String(visual.quotient);
+            const answerNumber = Number(correct.replace(',', '.'));
+            const formatOption = value => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 4 }).format(value).replace('.', ',');
+            const distractors = curEx.block === 1
+                ? [formatOption(answerNumber * 10), formatOption(answerNumber / 10)]
+                : [formatOption(answerNumber / 10), formatOption(answerNumber + 2)];
+            const options = distractors.slice();
+            options.splice(curEx.id % 3, 0, correct);
+            const showLines = (s, align = 'center') => {
+                // Divide los comentarios y las cadenas largas en líneas aptas para celular.
+                const leading = s.latex.split(' \\quad ')[0];
+                const lines = leading.split(' \\implies ');
+                return lines.map((line, i) => <MathDisplay key={i} latex={line} align={align} />);
+            };
 
             const handleInteraction = () => {
                 AudioController.init();
@@ -1230,6 +1271,7 @@
                 handleInteraction();
                 AudioController.play('swoosh');
                 setExIdx(index);
+                setAnswer(null);
                 setStep(0);
                 setView('lab');
             };
@@ -1244,6 +1286,7 @@
                     AudioController.play('swoosh');
                     if (exIdx < EXERCISES.length - 1) {
                         setExIdx(exIdx + 1);
+                        setAnswer(null);
                         setStep(0);
                     } else {
                         setView('home');
@@ -1266,9 +1309,21 @@
 
             useEffect(() => {
                 if (scrollContainerRef.current) {
-                    scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+                    scrollContainerRef.current.scrollTop = 0;
                 }
             }, [step, exIdx, view]);
+
+            const chooseStep = idx => {
+                handleInteraction();
+                AudioController.play(idx === maxSteps ? 'success' : 'pop');
+                setStep(idx);
+            };
+
+            const replayGraphic = () => {
+                handleInteraction();
+                AudioController.play('pop');
+                setReplay(n => n + 1);
+            };
 
             // ------------------------- VISTA PORTADA -------------------------
             if (view === 'home') {
@@ -1417,93 +1472,63 @@
                                 </span>
                             </div>
                             <div className="text-white font-bold text-sm sm:text-base md:text-lg text-center w-full max-w-5xl mx-auto leading-snug math-enunciado">
-                                <EnunciadoText />
+                                <MathDisplay latex={curEx.previewLatex} align="center" />
                             </div>
                         </div>
 
-                        {/* Área dividida 50% / 50% */}
-                        <div className="flex-1 flex flex-col md:flex-row bg-slate-50 overflow-hidden relative">
-                            
-                            {/* PANEL IZQUIERDO: DESARROLLO PASO A PASO */}
-                            <div
-                                ref={scrollContainerRef}
-                                className="w-full md:w-1/2 flex-1 px-5 py-5 sm:px-8 sm:py-6 overflow-y-auto scrollbar-hide flex flex-col gap-5 pb-20 relative z-10 border-b-2 md:border-b-0 md:border-r-2 border-slate-200/70"
-                            >
-                                <div className="absolute inset-0 opacity-[0.04] bg-[radial-gradient(#0f172a_1.5px,transparent_1.5px)] [background-size:20px_20px] pointer-events-none"></div>
-                                
-                                <div className="relative z-10 flex items-center justify-between border-b border-slate-200 pb-2 mb-1">
-                                    <span className="text-xs font-black uppercase tracking-widest text-indigo-600">
-                                        Desarrollo Paso a Paso
-                                    </span>
-                                    <span className="text-xs font-extrabold text-slate-400">
-                                        {curEx.block === 1 ? 'Salto → Divide → Regresa ←' : 'Potencia de 10 (×10, ×100...)'}
-                                    </span>
-                                </div>
-
-                                {curEx.steps.slice(0, step + 1).map((s, idx) => {
-                                    const isCurrent = idx === step;
-                                    const isFinal = isCurrent && step === maxSteps;
-                                    return (
-                                        <div
-                                            key={`${exIdx}-${idx}`}
-                                            className={`relative z-10 pl-4 transition-all duration-300 border-l-[4px] ${
-                                                isFinal
-                                                    ? 'border-emerald-500 opacity-100 animate-slideInRight'
-                                                    : isCurrent
-                                                        ? 'border-cyan-500 opacity-100 animate-slideInRight'
-                                                        : 'border-slate-300 opacity-55'
-                                            }`}
-                                        >
-                                            <div className="mb-1 flex items-center gap-2">
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full font-black text-[11px] sm:text-xs tracking-wide ${
-                                                        isFinal
-                                                            ? 'bg-emerald-500 text-white shadow-sm'
-                                                            : isCurrent
-                                                                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm'
-                                                                : 'bg-slate-200 text-slate-600'
-                                                    }`}
-                                                >
-                                                    {isCurrent && <Sparkles className="w-3.5 h-3.5" />}
-                                                    {s.badge}
-                                                </span>
+                        <div className="lab-scroll" ref={scrollContainerRef}>
+                            <div className="lab-work" key={exIdx}>
+                                <section className="lab-card" aria-label="Operaciones paso a paso">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                        <h2 className="text-xs font-black uppercase tracking-wide text-indigo-800">Desarrollo paso a paso</h2>
+                                        <span className="text-xs font-black text-indigo-800">Paso {step + 1} de {maxSteps + 1}</span>
+                                    </div>
+                                    <div key={`operation-${step}`} className={`operation my-1 rounded-xl border-2 px-2 py-2 ${step === maxSteps ? 'math-final border-emerald-400 bg-emerald-50' : 'math-current border-cyan-300 bg-cyan-50'}`}>
+                                        <div className="text-center text-sm font-black text-indigo-950">{curStepData.badge}</div>
+                                        {showLines(curStepData)}
+                                    </div>
+                                    {step === 0 && (
+                                        <div className="mt-3 rounded-xl bg-indigo-50 p-2.5" aria-label="Predice el resultado">
+                                            <p className="font-black text-indigo-950 text-sm mb-1.5">Antes de avanzar: ¿cuál crees que será el cociente?</p>
+                                            <div className="grid grid-cols-3 gap-1.5">
+                                                {options.map(option => <button type="button" key={option} aria-pressed={answer === option} className="practice-option" onClick={() => {
+                                                    handleInteraction();
+                                                    setAnswer(option);
+                                                    AudioController.play(option === correct ? 'success' : 'pop');
+                                                }}>{option}</button>)}
                                             </div>
-                                            <div
-                                                className={`py-1 ${
-                                                    isFinal
-                                                        ? 'math-final'
-                                                        : isCurrent
-                                                            ? 'math-current'
-                                                            : 'math-history'
-                                                }`}
-                                            >
-                                                <MathDisplay latex={s.latex} align="left" />
-                                            </div>
+                                            <p className="mt-1.5 min-h-[1.1rem] text-xs font-extrabold text-indigo-950" aria-live="polite">{answer === null ? 'Elige una opción o sigue al próximo paso.' : answer === correct ? '¡Correcto! Ahora compruébalo paso a paso.' : 'Aún no. Prueba otra opción o comprueba con los pasos.'}</p>
                                         </div>
-                                    );
-                                })}
+                                    )}
+                                    {step > 0 && (
+                                        <details key={`history-${step}`} className="mt-3">
+                                            <summary className="cursor-pointer text-sm font-black text-indigo-800">Ver pasos anteriores ({step})</summary>
+                                            {curEx.steps.slice(0, step).map(s => (
+                                                <div key={s.badge} className="operation math-history mt-2 rounded-xl border border-slate-300 bg-white px-2 py-1">
+                                                    <div className="text-center text-xs font-black text-slate-800">{s.badge}</div>
+                                                    {showLines(s)}
+                                                </div>
+                                            ))}
+                                        </details>
+                                    )}
+                                </section>
+                                <section className="lab-card lab-graphic" aria-label="Esquema animado">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="text-xs font-black uppercase tracking-wide text-indigo-800 flex items-center gap-1"><Shapes className="w-4 h-4 text-indigo-600" /> Esquema visual</h3>
+                                        <button type="button" onClick={replayGraphic} className="min-h-[44px] px-2.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 text-xs font-black">↻ Repetir animación</button>
+                                    </div>
+                                    <DecimalDivisionGraphic key={`g-${exIdx}-${step}-${replay}`} exercise={curEx} step={step} />
+                                </section>
+                                <DrawingCanvas />
                             </div>
-
-                            {/* PANEL DERECHO: ESQUEMA VISUAL ANIMADO */}
-                            <div className="w-full md:w-1/2 flex-1 bg-white/70 p-3 sm:p-5 flex flex-col items-center justify-center relative z-10 pointer-events-none">
-                                <h3 className="absolute top-3 left-4 font-black text-slate-400 uppercase tracking-widest text-[11px] sm:text-xs flex items-center gap-1.5 z-20">
-                                    <Shapes className="w-4 h-4 text-cyan-500" /> Esquema Visual del Proceso
-                                </h3>
-                                <div className="w-full h-full flex items-center justify-center pt-5 pointer-events-auto">
-                                    <DecimalDivisionGraphic key={`g-${exIdx}-${step}`} exercise={curEx} step={step} />
-                                </div>
-                            </div>
-
-                            {/* Pizarra superpuesta interactiva */}
-                            <DrawingCanvas />
                         </div>
 
                         {/* Barra del Robot Asistente */}
                         <div className="shrink-0 bg-white w-full px-4 py-2 sm:px-6 sm:py-2.5 flex items-center gap-3 sm:gap-5 border-t-[3px] border-slate-100 z-30 relative shadow-[0_-8px_18px_rgba(0,0,0,0.04)]">
-                            <div className="shrink-0 absolute -top-9 sm:relative sm:top-0 left-3 sm:left-0 drop-shadow-xl z-50">
+                            <div className="hidden sm:block shrink-0 drop-shadow-xl z-50">
                                 <RobotAssistant step={step} maxSteps={maxSteps} />
                             </div>
-                            <div className="flex-1 text-xs sm:text-sm md:text-base font-bold text-slate-700 leading-snug bg-blue-50/85 px-3 py-2 sm:px-4 sm:py-2.5 rounded-[1rem] border-2 border-blue-100 min-h-[2.8rem] flex items-center shadow-sm ml-[3.4rem] sm:ml-0">
+                            <div className="flex-1 text-xs sm:text-sm md:text-base font-bold text-slate-700 leading-snug bg-blue-50/85 px-3 py-2 sm:px-4 sm:py-2.5 rounded-[1rem] border-2 border-blue-100 min-h-[2.8rem] flex items-center shadow-sm">
                                 <div key={`speech-${exIdx}-${step}`} className="animate-slideInRight w-full">
                                     {curStepData.robotSpeech}
                                 </div>
@@ -1512,9 +1537,13 @@
 
                         {/* Barra inferior de controles de paso */}
                         <div className="shrink-0 bg-gradient-to-b from-[#e0e7ff] to-[#c7d2fe] p-2 sm:p-2.5 w-full flex flex-col items-center border-t-[3px] border-white z-40">
-                            <div className="flex justify-center items-stretch w-full max-w-4xl gap-2 sm:gap-3 h-9 sm:h-10">
+                            <nav aria-label="Elegir paso" className="flex items-center justify-center gap-2 mb-1.5">
+                                {curEx.steps.map((s, idx) => <button type="button" className="step-tab" key={s.badge} aria-label={s.badge} aria-current={step === idx ? 'step' : undefined} onClick={() => chooseStep(idx)}>{idx + 1}</button>)}
+                            </nav>
+                            <div className="flex justify-center items-stretch w-full max-w-4xl gap-2 sm:gap-3 h-11">
                                 <button
                                     onClick={prevStep}
+                                    aria-label="Paso anterior"
                                     disabled={step === 0}
                                     className="flex-[0.8] bg-[#a5b4fc] border-b-[4px] border-[#6366f1] text-[#312e81] rounded-l-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 active:border-b-0 active:translate-y-[4px] disabled:opacity-40 transition-all hover:bg-[#c7d2fe]"
                                 >
